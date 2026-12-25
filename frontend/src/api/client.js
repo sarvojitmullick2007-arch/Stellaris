@@ -1,0 +1,160 @@
+/**
+ * STELLARIS REST API and WebSocket client.
+ */
+
+const JSON_HEADERS = { 'Content-Type': 'application/json' };
+
+async function request(url, options = {}) {
+  const res = await fetch(url, options);
+  if (!res.ok) {
+    let detail = `Request failed (${res.status})`;
+    try {
+      const body = await res.json();
+      detail = body.detail || body.message || detail;
+    } catch {
+      // ignore non-json body
+    }
+    throw new Error(detail);
+  }
+  if (res.status === 204) return null;
+  return res.json();
+}
+
+export const api = {
+  health: () => request('/api/health'),
+  getOverview: (target = 'Jupiter') =>
+    request(`/api/overview?target_object=${encodeURIComponent(target)}`),
+
+  // Settings
+  getSettings: () => request('/api/settings'),
+  updateSettings: (payload) =>
+    request('/api/settings', { method: 'PUT', headers: JSON_HEADERS, body: JSON.stringify(payload) }),
+
+  // Sensors
+  getLatestSensor: (deviceId = '', includeSimulated = false) => {
+    const params = new URLSearchParams();
+    if (deviceId) params.set('device_id', deviceId);
+    if (includeSimulated) params.set('include_simulated', 'true');
+    return request(`/api/sensors/latest?${params.toString()}`);
+  },
+  getSensorHistory: ({ deviceId = '', hours = 24, limit = 200, includeSimulated = false } = {}) => {
+    const params = new URLSearchParams({
+      hours: String(hours),
+      limit: String(limit),
+      include_simulated: String(includeSimulated),
+    });
+    if (deviceId) params.set('device_id', deviceId);
+    return request(`/api/sensors/history?${params.toString()}`);
+  },
+  submitSensorReading: (payload) =>
+    request('/api/sensors/readings', { method: 'POST', headers: JSON_HEADERS, body: JSON.stringify(payload) }),
+  triggerDemoSample: (deviceId = 'DEMO-TSL2591') =>
+    request(`/api/sensors/demo/sample?device_id=${encodeURIComponent(deviceId)}`, { method: 'POST' }),
+
+  // Air Quality
+  getCurrentAqi: ({ refresh = false, city = '' } = {}) => {
+    const params = new URLSearchParams();
+    if (refresh) params.set('refresh', 'true');
+    if (city) params.set('city', city);
+    return request(`/api/air-quality/current?${params.toString()}`);
+  },
+  refreshAqi: (city = '') => {
+    const q = city ? `?city=${encodeURIComponent(city)}` : '';
+    return request(`/api/air-quality/refresh${q}`, { method: 'POST' });
+  },
+  submitManualAqi: (payload) =>
+    request('/api/air-quality/manual', { method: 'POST', headers: JSON_HEADERS, body: JSON.stringify(payload) }),
+  getAqiHistory: (location = '', limit = 100) => {
+    const params = new URLSearchParams({ limit: String(limit) });
+    if (location) params.set('location', location);
+    return request(`/api/air-quality/history?${params.toString()}`);
+  },
+
+  // Sky Analysis
+  analyzeSkyImage: (formData) => request('/api/sky/analyze', { method: 'POST', body: formData }),
+  getSkyHistory: (limit = 30) => request(`/api/sky/history?limit=${limit}`),
+  toggleSaveSky: (id, saved) =>
+    request(`/api/sky/${id}/save?saved=${saved}`, { method: 'PATCH' }),
+
+  // Astronomy
+  getAstronomyConditions: (paramsObj = {}) => {
+    const params = new URLSearchParams();
+    Object.entries(paramsObj).forEach(([k, v]) => {
+      if (v !== undefined && v !== null && v !== '') params.set(k, String(v));
+    });
+    return request(`/api/astronomy/conditions?${params.toString()}`);
+  },
+
+  // Observations
+  planObservation: (payload) =>
+    request('/api/observations/plan', { method: 'POST', headers: JSON_HEADERS, body: JSON.stringify(payload) }),
+  getObservationHistory: (limit = 30) => request(`/api/observations/history?limit=${limit}`),
+
+  // History & Reports
+  getHistoricalAll: (paramsObj = {}) => {
+    const params = new URLSearchParams();
+    Object.entries(paramsObj).forEach(([k, v]) => {
+      if (v !== undefined && v !== null && v !== '') params.set(k, String(v));
+    });
+    return request(`/api/history/all?${params.toString()}`);
+  },
+  getReportPreview: (paramsObj = {}) => {
+    const params = new URLSearchParams();
+    Object.entries(paramsObj).forEach(([k, v]) => {
+      if (v !== undefined && v !== null && v !== '') params.set(k, String(v));
+    });
+    return request(`/api/reports/preview?${params.toString()}`);
+  },
+
+  // Devices
+  getDevices: () => request('/api/devices'),
+  createDevice: (payload) =>
+    request('/api/devices', { method: 'POST', headers: JSON_HEADERS, body: JSON.stringify(payload) }),
+  updateDevice: (deviceId, payload) =>
+    request(`/api/devices/${encodeURIComponent(deviceId)}`, {
+      method: 'PATCH',
+      headers: JSON_HEADERS,
+      body: JSON.stringify(payload),
+    }),
+  deleteDevice: (deviceId) =>
+    request(`/api/devices/${encodeURIComponent(deviceId)}`, { method: 'DELETE' }),
+  getDeviceLogs: (deviceId) =>
+    request(`/api/devices/${encodeURIComponent(deviceId)}/logs`),
+};
+
+export function createLiveSocket(onMessage, onStatusChange) {
+  const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+  const url = `${proto}//${window.location.host}/ws/live`;
+  let ws;
+  let closedByApp = false;
+
+  const connect = () => {
+    try {
+      ws = new WebSocket(url);
+      ws.onopen = () => onStatusChange?.('connected');
+      ws.onclose = () => {
+        onStatusChange?.('disconnected');
+        if (!closedByApp) {
+          setTimeout(connect, 4000);
+        }
+      };
+      ws.onerror = () => onStatusChange?.('error');
+      ws.onmessage = (evt) => {
+        try {
+          const parsed = JSON.parse(evt.data);
+          onMessage?.(parsed);
+        } catch {
+          // ignore malformed messages
+        }
+      };
+    } catch {
+      onStatusChange?.('disconnected');
+    }
+  };
+
+  connect();
+  return () => {
+    closedByApp = true;
+    ws?.close();
+  };
+}

@@ -1,0 +1,95 @@
+"""STELLARIS FastAPI application entry point."""
+
+from contextlib import asynccontextmanager
+import logging
+from pathlib import Path
+from fastapi import FastAPI, WebSocket, WebSocketDisconnect
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
+
+from backend.config import PROJECT_ROOT, get_settings
+from backend.database import init_db
+from backend.routes import (
+    air_quality,
+    astronomy,
+    devices,
+    observations,
+    reports,
+    sensors,
+    settings as settings_route,
+    sky_analysis,
+)
+from backend.utils.ws_manager import ws_manager
+
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
+)
+
+app_config = get_settings()
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    init_db()
+    yield
+
+
+app = FastAPI(
+    title="STELLARIS API",
+    description="AQI-Integrated Intelligent Astronomical Observation System",
+    version="1.0.0",
+    lifespan=lifespan,
+)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=app_config.cors_origins_list,
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+app.include_router(sensors.router)
+app.include_router(air_quality.router)
+app.include_router(sky_analysis.router)
+app.include_router(astronomy.router)
+app.include_router(observations.router)
+app.include_router(reports.router)
+app.include_router(devices.router)
+app.include_router(settings_route.router)
+
+
+@app.get("/api/health", tags=["Health"])
+def health_check():
+    return {"status": "ok", "service": "STELLARIS"}
+
+
+@app.websocket("/ws/live")
+async def websocket_live_endpoint(websocket: WebSocket):
+    await ws_manager.connect(websocket)
+    try:
+        while True:
+            await websocket.receive_text()
+    except WebSocketDisconnect:
+        ws_manager.disconnect(websocket)
+    except Exception:
+        ws_manager.disconnect(websocket)
+
+
+# Serve built frontend SPA when available (frontend/dist)
+FRONTEND_DIST = PROJECT_ROOT / "frontend" / "dist"
+if FRONTEND_DIST.exists() and (FRONTEND_DIST / "index.html").exists():
+    assets_dir = FRONTEND_DIST / "assets"
+    if assets_dir.exists():
+        app.mount("/assets", StaticFiles(directory=str(assets_dir)), name="frontend_assets")
+
+    @app.get("/{full_path:path}", include_in_schema=False)
+    def serve_spa(full_path: str):
+        if full_path.startswith(("api/", "ws/", "docs", "openapi.json", "redoc")):
+            return {"detail": "Not found"}
+        candidate = FRONTEND_DIST / Path(full_path)
+        if full_path and candidate.exists() and candidate.is_file():
+            return FileResponse(str(candidate))
+        return FileResponse(str(FRONTEND_DIST / "index.html"))

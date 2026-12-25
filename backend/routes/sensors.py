@@ -1,0 +1,134 @@
+"""ESP32 + TSL2591 ambient light sensor telemetry routes."""
+
+from datetime import datetime
+import math
+import random
+from typing import Optional
+from fastapi import APIRouter, Depends, Query
+from sqlalchemy.orm import Session
+
+from backend.database import get_db
+from backend.schemas import SensorReadingIn, SensorReadingOut
+from backend.services.sensor_service import (
+    get_latest_sensor_state,
+    get_sensor_history,
+    ingest_sensor_reading,
+)
+from backend.utils.validators import ensure_utc
+from backend.utils.ws_manager import ws_manager
+
+router = APIRouter(prefix="/api/sensors", tags=["Sensors"])
+
+
+@router.post("/readings", response_model=SensorReadingOut, status_code=201)
+async def submit_sensor_reading(payload: SensorReadingIn, db: Session = Depends(get_db)):
+    """Receive an ambient light reading from an ESP32 + TSL2591 node."""
+    reading = ingest_sensor_reading(db, payload)
+    out = SensorReadingOut(
+        id=reading.id,
+        device_id=reading.device_id,
+        lux=reading.lux,
+        ir_raw=reading.ir_raw,
+        full_spectrum_raw=reading.full_spectrum_raw,
+        visible_raw=reading.visible_raw,
+        gain=reading.gain,
+        integration_time_ms=reading.integration_time_ms,
+        sensor_status=reading.sensor_status,
+        location=reading.location,
+        is_simulated=reading.is_simulated,
+        recorded_at=ensure_utc(reading.recorded_at),
+    )
+    await ws_manager.broadcast_json({"event": "sensor_reading", "data": out.model_dump(mode="json")})
+    return out
+
+
+@router.get("/latest")
+def read_latest_sensor(
+    device_id: Optional[str] = None,
+    include_simulated: bool = False,
+    db: Session = Depends(get_db),
+):
+    """Get latest ambient light reading and true hardware connection state."""
+    return get_latest_sensor_state(db, device_id=device_id, include_simulated=include_simulated)
+
+
+@router.get("/history")
+def read_sensor_history(
+    device_id: Optional[str] = None,
+    hours: int = Query(default=24, ge=0, le=720),
+    limit: int = Query(default=300, ge=1, le=2000),
+    include_simulated: bool = False,
+    start_time: Optional[datetime] = None,
+    end_time: Optional[datetime] = None,
+    db: Session = Depends(get_db),
+):
+    """Retrieve historical ambient light readings stored in SQLite."""
+    rows = get_sensor_history(
+        db,
+        device_id=device_id,
+        hours=hours,
+        limit=limit,
+        include_simulated=include_simulated,
+        start_time=ensure_utc(start_time),
+        end_time=ensure_utc(end_time),
+    )
+    return {
+        "count": len(rows),
+        "include_simulated": include_simulated,
+        "readings": [
+            {
+                "id": r.id,
+                "device_id": r.device_id,
+                "lux": r.lux,
+                "ir_raw": r.ir_raw,
+                "full_spectrum_raw": r.full_spectrum_raw,
+                "visible_raw": r.visible_raw,
+                "gain": r.gain,
+                "integration_time_ms": r.integration_time_ms,
+                "sensor_status": r.sensor_status,
+                "location": r.location,
+                "is_simulated": r.is_simulated,
+                "recorded_at": ensure_utc(r.recorded_at).isoformat(),
+            }
+            for r in rows
+        ],
+    }
+
+
+@router.post("/demo/sample", response_model=SensorReadingOut)
+async def generate_simulated_sample(
+    device_id: str = "DEMO-TSL2591",
+    db: Session = Depends(get_db),
+):
+    """Generate a single explicitly-labelled simulated demo reading for UI testing."""
+    phase = (datetime.now().second / 60.0) * 2.0 * math.pi
+    lux_val = round(max(0.05, 0.45 + 0.25 * math.sin(phase) + random.uniform(-0.08, 0.08)), 3)
+    payload = SensorReadingIn(
+        device_id=device_id,
+        lux=lux_val,
+        ir_raw=14,
+        full_spectrum_raw=48,
+        visible_raw=34,
+        gain="HIGH",
+        integration_time_ms=400,
+        sensor_status="demo",
+        location="Simulated Test Bench",
+        is_simulated=True,
+    )
+    reading = ingest_sensor_reading(db, payload)
+    out = SensorReadingOut(
+        id=reading.id,
+        device_id=reading.device_id,
+        lux=reading.lux,
+        ir_raw=reading.ir_raw,
+        full_spectrum_raw=reading.full_spectrum_raw,
+        visible_raw=reading.visible_raw,
+        gain=reading.gain,
+        integration_time_ms=reading.integration_time_ms,
+        sensor_status=reading.sensor_status,
+        location=reading.location,
+        is_simulated=True,
+        recorded_at=ensure_utc(reading.recorded_at),
+    )
+    await ws_manager.broadcast_json({"event": "sensor_reading", "data": out.model_dump(mode="json")})
+    return out
