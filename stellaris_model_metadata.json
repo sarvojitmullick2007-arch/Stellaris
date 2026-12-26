@@ -1,0 +1,37 @@
+{
+  "features": [
+    "cloudcover",
+    "visibility",
+    "humidity"
+  ],
+  "scaler_mean": [
+    48.923565874466405,
+    3.2309796965869255,
+    75.44766109429517
+  ],
+  "scaler_std": [
+    28.176073700652292,
+    0.616385998416809,
+    10.91291556346383
+  ],
+  "classes": [
+    "Poor",
+    "Moderate",
+    "Good"
+  ],
+  "labels": {
+    "mode": "absolute",
+    "good": "cloudcover < 25 and visibility >= 8 and pm25 < 60 if present",
+    "moderate": "cloudcover < 60 and visibility >= 5 and pm25 < 120 if present"
+  },
+  "hidden_units": [
+    16,
+    16
+  ],
+  "epochs_run": 57,
+  "split_sizes": [
+    1133,
+    201,
+    334
+  ]
+}

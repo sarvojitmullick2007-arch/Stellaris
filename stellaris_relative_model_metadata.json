@@ -1,0 +1,40 @@
+{
+  "features": [
+    "cloudcover",
+    "visibility",
+    "humidity"
+  ],
+  "scaler_mean": [
+    50.12287924271444,
+    3.234361607290887,
+    75.16529565727802
+  ],
+  "scaler_std": [
+    28.35394396537266,
+    0.6129508447136692,
+    10.62836199587137
+  ],
+  "classes": [
+    "Lower",
+    "Middle",
+    "Upper"
+  ],
+  "labels": {
+    "mode": "experimental_relative_proxy",
+    "score": "0.7*(1-clip(cloudcover/100,0,1))+0.3*clip(visibility/8,0,1)",
+    "cutoffs": [
+      0.3682166635990142,
+      0.5617833137512207
+    ],
+    "split": "chronological 70/10/20"
+  },
+  "hidden_units": [
+    8
+  ],
+  "epochs_run": 40,
+  "split_sizes": [
+    1167,
+    167,
+    334
+  ]
+}
