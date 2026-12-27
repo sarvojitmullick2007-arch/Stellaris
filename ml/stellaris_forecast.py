@@ -10,9 +10,12 @@ from pathlib import Path
 
 import numpy as np
 
-ROOT = Path(__file__).resolve().parent
-MODEL = ROOT / "stellaris_forecast.tflite"
-META = ROOT / "stellaris_forecast_metadata.json"
+ML_DIR = Path(__file__).resolve().parent
+ROOT = ML_DIR.parent
+MODELS_DIR = ML_DIR / "models"
+HEADERS_DIR = ROOT / "esp32" / "models"
+MODEL = MODELS_DIR / "stellaris_forecast.tflite"
+META = MODELS_DIR / "stellaris_forecast_metadata.json"
 FIELDS = ["cloudcover", "visibility", "humidity"]
 WINDOW = 7
 
@@ -163,7 +166,8 @@ def train():
     metadata["test_mae"] = {"day1": one, "day2_recursive": two}
     META.write_text(json.dumps(metadata, indent=2) + "\n", encoding="utf-8")
     rows = ["  " + ", ".join(f"0x{v:02x}" for v in binary[i:i+12]) + "," for i in range(0, len(binary), 12)]
-    (ROOT / "forecast_model_data.h").write_text(
+    HEADERS_DIR.mkdir(parents=True, exist_ok=True)
+    (HEADERS_DIR / "forecast_model_data.h").write_text(
         "#ifndef STELLARIS_FORECAST_DATA_H\n#define STELLARIS_FORECAST_DATA_H\n"
         "const unsigned char stellaris_forecast_model[] = {\n" + "\n".join(rows) +
         f"\n}};\nconst unsigned int stellaris_forecast_model_len = {len(binary)};\n#endif\n", encoding="utf-8")
@@ -193,7 +197,7 @@ def forecast(target, extra):
         print(f"{current}: cloudcover={values[0]:.1f}%, visibility={values[1]:.1f} km, humidity={values[2]:.1f}%")
         history.append(values)
         current += timedelta(days=1)
-    relative_meta = ROOT / "stellaris_relative_model_metadata.json"
+    relative_meta = MODELS_DIR / "stellaris_relative_model_metadata.json"
     if relative_meta.exists():
         meta = json.loads(relative_meta.read_text(encoding="utf-8"))
         import tensorflow as tf
@@ -201,7 +205,7 @@ def forecast(target, extra):
         inputs = np.array([[raw[f] for f in meta["features"]]], dtype=np.float32)
         inputs = ((inputs - np.array(meta["scaler_mean"], dtype=np.float32)) /
                   np.array(meta["scaler_std"], dtype=np.float32))
-        interpreter = tf.lite.Interpreter(model_path=str(ROOT / "stellaris_relative_model.tflite"), num_threads=2)
+        interpreter = tf.lite.Interpreter(model_path=str(MODELS_DIR / "stellaris_relative_model.tflite"), num_threads=2)
         interpreter.allocate_tensors()
         interpreter.set_tensor(interpreter.get_input_details()[0]["index"], inputs)
         interpreter.invoke()

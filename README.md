@@ -34,13 +34,19 @@ Stellaris/
 │   ├── database.py              # SQLite engine & initialization
 │   ├── models.py                # SQLAlchemy ORM tables
 │   ├── schemas.py               # Pydantic validation schemas
+│   ├── prediction_schemas.py    # Pydantic schemas for TFLite prediction API
 │   ├── requirements.txt
 │   ├── routes/                  # Modular REST API routers
-│   ├── services/                # Sensor, AQI, OpenCV, Skyfield, Planner, Report services
+│   ├── services/                # Sensor, AQI, OpenCV, Skyfield, Planner, Report, TFLite services
 │   ├── utils/                   # WebSocket manager & validators
 │   └── data/                    # SQLite DB, de421.bsp ephemeris, uploads/, processed/
+├── data/
+│   └── README.md                # Weather history cache & Visual Crossing attribution
+├── docs/
+│   └── FORECAST.md              # Local TinyML weather forecast guide
 ├── esp32/
-│   └── stellaris_tsl2591.ino    # ESP32 + TSL2591 Arduino Wi-Fi sketch
+│   ├── stellaris_tsl2591.ino    # ESP32 + TSL2591 Arduino Wi-Fi sketch
+│   └── models/                  # Exported TinyML C byte-array headers for ESP32
 ├── frontend/
 │   ├── package.json
 │   ├── vite.config.js
@@ -48,10 +54,18 @@ Stellaris/
 │       ├── api/client.js
 │       ├── context/AppContext.jsx
 │       ├── components/          # Sidebar, Topbar, StatCard, Charts, MoonPhaseSvg, etc.
-│       └── pages/               # All 11 interactive dashboard pages
+│       └── pages/               # All interactive dashboard pages
+├── ml/
+│   ├── train_stellaris_tinyml.py # Train & export TFLite classifiers + ESP32 headers
+│   ├── predict_stellaris.py     # Local TFLite CLI inference
+│   ├── stellaris_forecast.py    # Local recursive TFLite weather forecaster
+│   └── models/                  # Exported .tflite models & scaler metadata JSONs
 ├── tests/
-│   └── test_api.py              # End-to-end pytest API & scientific integrity tests
+│   ├── test_api.py              # End-to-end pytest API & scientific integrity tests
+│   └── test_prediction.py       # TFLite prediction endpoint integration tests
 ├── .env.example
+├── .gitignore
+├── pytest.ini
 └── README.md
 ```
 

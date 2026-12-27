@@ -14,8 +14,11 @@ from sklearn.metrics import classification_report
 from sklearn.model_selection import train_test_split
 from sklearn.preprocessing import StandardScaler
 
-ROOT = Path(__file__).resolve().parent
+ML_DIR = Path(__file__).resolve().parent
+ROOT = ML_DIR.parent
 DATA = ROOT / "data"
+MODELS_DIR = ML_DIR / "models"
+HEADERS_DIR = ROOT / "esp32" / "models"
 START, END = "2022-06-01", (date.today() - timedelta(days=1)).isoformat()
 BASE_FEATURES = ["cloudcover", "visibility", "humidity"]
 
@@ -148,14 +151,16 @@ def train_export(x, y, features, splits, stem, header_name, symbol, names, label
     converter.inference_input_type = tf.float32
     converter.inference_output_type = tf.float32
     model_bytes = converter.convert()
-    (ROOT / f"{stem}.tflite").write_bytes(model_bytes)
+    MODELS_DIR.mkdir(parents=True, exist_ok=True)
+    HEADERS_DIR.mkdir(parents=True, exist_ok=True)
+    (MODELS_DIR / f"{stem}.tflite").write_bytes(model_bytes)
     rows = ["  " + ", ".join(f"0x{b:02x}" for b in model_bytes[i:i+12]) + ","
             for i in range(0, len(model_bytes), 12)]
     guard = header_name.upper().replace(".", "_")
     header = (f"#ifndef {guard}\n#define {guard}\n\n"
               f"const unsigned char {symbol}[] = {{\n" + "\n".join(rows) +
               f"\n}};\nconst unsigned int {symbol}_len = {len(model_bytes)};\n\n#endif\n")
-    (ROOT / header_name).write_text(header, encoding="utf-8")
+    (HEADERS_DIR / header_name).write_text(header, encoding="utf-8")
     interpreter = tf.lite.Interpreter(model_content=model_bytes)
     inp = interpreter.get_input_details()[0]
     interpreter.resize_tensor_input(inp["index"], x_test.shape, strict=False)
@@ -171,7 +176,7 @@ def train_export(x, y, features, splits, stem, header_name, symbol, names, label
                 "labels": label_info, "hidden_units": [8] if compact else [16, 16],
                 "epochs_run": len(history.history["loss"]),
                 "split_sizes": [len(train), len(validation), len(test)]}
-    (ROOT / f"{stem}_metadata.json").write_text(json.dumps(metadata, indent=2) + "\n", encoding="utf-8")
+    (MODELS_DIR / f"{stem}_metadata.json").write_text(json.dumps(metadata, indent=2) + "\n", encoding="utf-8")
     print(f"{stem}.tflite: {len(model_bytes)} bytes")
 
 

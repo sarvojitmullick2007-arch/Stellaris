@@ -8,7 +8,7 @@ classifier is applied to the forecast as an experimental proxy.
 From PowerShell in the repository, run
 
 ```powershell
-.\.venv\Scripts\python.exe stellaris_forecast.py forecast
+.\.venv\Scripts\python.exe ml\stellaris_forecast.py forecast
 ```
 
 The default target is tomorrow in the computer's local calendar. The program
@@ -21,7 +21,7 @@ The update option needs internet access and respects Visual Crossing's limits.
 To retrain on the cached CSVs, run
 
 ```powershell
-.\.venv\Scripts\python.exe stellaris_forecast.py train
+.\.venv\Scripts\python.exe ml\stellaris_forecast.py train
 ```
 
 The model and scalers are fitted on the earliest 70% of examples, with the next

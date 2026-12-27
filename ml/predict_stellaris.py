@@ -5,7 +5,7 @@ import json
 import math
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent
+MODELS_DIR = Path(__file__).resolve().parent / "models"
 
 
 def main():
@@ -18,7 +18,7 @@ def main():
     parser.add_argument("--demo", action="store_true", help="Run three example inputs")
     args = parser.parse_args()
     stem = "stellaris_relative_model" if args.model == "relative" else "stellaris_model"
-    metadata = json.loads((ROOT / f"{stem}_metadata.json").read_text(encoding="utf-8"))
+    metadata = json.loads((MODELS_DIR / f"{stem}_metadata.json").read_text(encoding="utf-8"))
     features = metadata["features"]
     if args.demo:
         if "pm25" in features:
@@ -44,7 +44,7 @@ def main():
     x = np.array([[sample[f] for f in features] for sample in samples], dtype=np.float32)
     x = ((x - np.array(metadata["scaler_mean"], dtype=np.float32)) /
          np.array(metadata["scaler_std"], dtype=np.float32))
-    interpreter = tf.lite.Interpreter(model_path=str(ROOT / f"{stem}.tflite"))
+    interpreter = tf.lite.Interpreter(model_path=str(MODELS_DIR / f"{stem}.tflite"))
     inp = interpreter.get_input_details()[0]
     interpreter.resize_tensor_input(inp["index"], x.shape, strict=False)
     interpreter.allocate_tensors()

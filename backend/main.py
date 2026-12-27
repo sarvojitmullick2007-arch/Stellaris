@@ -32,8 +32,8 @@ logging.basicConfig(
 
 app_config = get_settings()
 logger = logging.getLogger(__name__)
-MODEL_PATH = PROJECT_ROOT / "stellaris_model.tflite"
-MODEL_METADATA_PATH = PROJECT_ROOT / "stellaris_model_metadata.json"
+MODEL_PATH = PROJECT_ROOT / "ml" / "models" / "stellaris_model.tflite"
+MODEL_METADATA_PATH = PROJECT_ROOT / "ml" / "models" / "stellaris_model_metadata.json"
 
 
 @asynccontextmanager
