@@ -21,3 +21,9 @@ frontend/dist/
 
 # Environment
 .env
+
+# Local keys
+*.key
+
+# Visual Crossing raw history is downloaded locally.
+/data/*.csv
