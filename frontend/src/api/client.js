@@ -10,7 +10,7 @@ async function request(url, options = {}) {
     let detail = `Request failed (${res.status})`;
     try {
       const body = await res.json();
-      detail = body.detail || body.message || detail;
+      detail = body.detail?.message || body.detail || body.message || detail;
     } catch {
       // ignore non-json body
     }
@@ -24,6 +24,10 @@ export const api = {
   health: () => request('/api/health'),
   getOverview: (target = 'Jupiter') =>
     request(`/api/overview?target_object=${encodeURIComponent(target)}`),
+
+  predictQuality: (weather, signal) => request('/api/v1/predict', {
+    method: 'POST', headers: JSON_HEADERS, body: JSON.stringify(weather), signal,
+  }),
 
   // Settings
   getSettings: () => request('/api/settings'),

@@ -16,12 +16,13 @@ import {
 import { api } from '../api/client';
 import { useApp } from '../context/AppContext';
 import StatCard from '../components/StatCard';
+import WeatherQuality from '../components/WeatherQuality';
 import EmptyState from '../components/EmptyState';
 import { InteractiveLineChart } from '../components/Charts';
 import RingedPlanet from '../components/RingedPlanet';
 
 export default function Overview() {
-  const { setActivePage, formatTimestamp, lastSensorEvent, notify } = useApp();
+  const { settings, setActivePage, formatTimestamp, lastSensorEvent, notify } = useApp();
   const [data, setData] = useState(null);
   const [target, setTarget] = useState('Jupiter');
   const [loading, setLoading] = useState(true);
@@ -111,6 +112,9 @@ export default function Overview() {
           <RingedPlanet />
         </div>
       </section>
+
+      {settings && <WeatherQuality latitude={settings.latitude} longitude={settings.longitude}
+        location={settings.location_name} />}
 
       {/* Scientific Integrity Disclaimer */}
       <div className="notice-banner">

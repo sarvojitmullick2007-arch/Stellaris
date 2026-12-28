@@ -28,6 +28,15 @@ def test_prediction_with_exported_model(no_database: None) -> None:
     assert set(body["probabilities"]) == {"Poor", "Moderate", "Good"}
     assert sum(body["probabilities"].values()) == pytest.approx(1, abs=1e-5)
     assert body["confidence"] == max(body["probabilities"].values())
+    assert body["atypical_features"] == []
+
+
+def test_unusual_visibility_is_flagged(no_database: None) -> None:
+    with TestClient(main.app) as client:
+        response = client.post("/api/v1/predict", json={
+            "cloudcover": 35, "visibility": 14, "humidity": 70})
+    assert response.status_code == 200
+    assert response.json()["atypical_features"] == ["visibility"]
 
 
 def test_missing_model_returns_503(no_database: None, monkeypatch: pytest.MonkeyPatch,

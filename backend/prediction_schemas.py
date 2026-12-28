@@ -25,3 +25,7 @@ class PredictionResponse(BaseModel):
     predicted_label: PredictionLabel
     confidence: float = Field(ge=0, le=1)
     probabilities: dict[PredictionLabel, float]
+    atypical_features: list[str] = Field(default_factory=list, description=(
+        "Features more than three training standard deviations from their mean. "
+        "A screening heuristic, not an accuracy measure."
+    ))

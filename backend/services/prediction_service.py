@@ -97,4 +97,6 @@ class TFLitePredictor:
         probabilities = probabilities / total
         scores = {label: float(p) for label, p in zip(LABELS, probabilities)}
         label = max(scores, key=scores.get)
-        return PredictionResponse(predicted_label=label, confidence=scores[label], probabilities=scores)
+        atypical = [name for name, value in zip(self.features, scaled) if abs(value) > 3]
+        return PredictionResponse(predicted_label=label, confidence=scores[label],
+                                  probabilities=scores, atypical_features=atypical)
