@@ -1,135 +1,158 @@
-import React, { useEffect, useRef } from 'react';
+﻿import React, { useEffect, useRef } from 'react';
 
-/**
- * Multi-depth astronomical starfield canvas with subtle twinkling,
- * faint Milky Way dust gradient, bright-star diffraction spikes,
- * and faint constellation threads. Respects prefers-reduced-motion.
- */
-export default function StarfieldBg() {
-  const canvasRef = useRef(null);
+// The catalog is a decorative equatorial panorama, independent of site telemetry.
+// Source and format are documented in public/stars-LICENSE.txt.
+const colors = ['#bad8ff', '#e5efff', '#fff6df', '#ffca94'];
+
+function makeHalo(color) {
+  const sprite = document.createElement('canvas');
+  sprite.width = sprite.height = 64;
+  const ctx = sprite.getContext('2d');
+  const light = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+  light.addColorStop(0, color);
+  light.addColorStop(.16, color + '55');
+  light.addColorStop(.48, color + '15');
+  light.addColorStop(1, color + '00');
+  ctx.fillStyle = light;
+  ctx.fillRect(0, 0, 64, 64);
+  return sprite;
+}
+
+export default function StarfieldBg({ paused }) {
+  const ref = useRef(null);
+  const syncMotion = useRef(null);
+  useEffect(() => { syncMotion.current?.(); }, [paused]);
 
   useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
+    const canvas = ref.current;
     const ctx = canvas.getContext('2d');
-    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!ctx) return;
 
-    let animId;
-    let width = (canvas.width = window.innerWidth);
-    let height = (canvas.height = window.innerHeight);
+    const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const controller = new AbortController();
+    const halos = colors.map(makeHalo);
+    let stars = [];
+    let frame, previous, width, height, scale;
+    let elapsed = 0;
 
-    const buildScene = () => {
-      const count = Math.min(220, Math.floor((width * height) / 8500));
-      const palette = [
-        [226, 240, 255],
-        [248, 250, 255],
-        [186, 224, 255],
-        [253, 232, 198],
-      ];
+    // A short decorative meteor across the open sky, separate from catalog stars.
+    function meteor() {
+      const t = (elapsed - 2) % 18;
+      if (t <= 0 || t >= 1.35 || motion.matches) return;
+      const cycle = Math.floor((elapsed - 2) / 18);
+      const travel = Math.min(width * .55, 510);
+      const length = travel * .34;
+      ctx.save();
+      ctx.translate(width * (.97 - .07 * (cycle % 3)) - t * travel * .68,
+        height * (width < 820 ? .57 : .09) + t * travel * .23);
+      ctx.rotate(-.326);
+      ctx.globalAlpha = .88 * Math.sin(Math.PI * t / 1.35);
+      const trail = ctx.createLinearGradient(0, 0, length, 0);
+      trail.addColorStop(0, '#fff8e4');
+      trail.addColorStop(.25, '#bde3ff99');
+      trail.addColorStop(1, '#82bbff00');
+      ctx.fillStyle = trail;
+      ctx.beginPath();
+      ctx.moveTo(0, -1);
+      ctx.lineTo(length, 0);
+      ctx.lineTo(0, 1);
+      ctx.fill();
+      ctx.drawImage(halos[1], -11, -11, 22, 22);
+      ctx.restore();
+    }
 
-      const stars = Array.from({ length: count }, (_, idx) => {
-        const tier = idx < 7 ? 'hero' : idx < 45 ? 'mid' : 'deep';
-        const rgb = palette[idx % palette.length];
-        return {
-          x: Math.random() * width,
-          y: Math.random() * height,
-          r: tier === 'hero' ? 1.7 + Math.random() * 0.7 : tier === 'mid' ? 1.0 + Math.random() * 0.5 : 0.4 + Math.random() * 0.55,
-          baseAlpha: tier === 'hero' ? 0.78 : tier === 'mid' ? 0.46 : 0.22 + Math.random() * 0.2,
-          phase: Math.random() * Math.PI * 2,
-          speed: 0.004 + Math.random() * 0.01,
-          rgb,
-          tier,
-        };
-      });
+    function draw() {
+      ctx.clearRect(0, 0, width, height);
+      ctx.save();
+      ctx.translate(width / 2, height / 2);
+      ctx.rotate(-0.18);
+      const center = 77 - elapsed * .44;
+      for (const star of stars) {
+        const delta = star.ra - center;
+        const x = (delta - 360 * Math.round(delta / 360)) * scale;
+        if (Math.abs(x) > width / 2 + height * .1 + 24) continue;
+        const y = -star.dec * scale;
+        if (Math.abs(y) > height / 2 + width * .1 + 24) continue;
 
-      const anchors = stars.slice(0, 18);
-      const links = [];
-      for (let i = 0; i < anchors.length; i++) {
-        for (let j = i + 1; j < anchors.length; j++) {
-          const dx = anchors[i].x - anchors[j].x;
-          const dy = anchors[i].y - anchors[j].y;
-          const dist = Math.hypot(dx, dy);
-          if (dist > 70 && dist < 210 && links.length < 11) {
-            links.push([anchors[i], anchors[j]]);
+        const shimmer = Math.sin(star.phase + elapsed * star.speed);
+        ctx.globalAlpha = Math.min(1, star.alpha * (1 + .26 * shimmer));
+        const r = star.radius;
+        ctx.fillStyle = colors[star.tint];
+        if (star.mag < 3.8) {
+          const h = r * (8 + shimmer);
+          ctx.drawImage(halos[star.tint], x - h, y - h, h * 2, h * 2);
+          if (star.mag < 1.8) {
+            ctx.fillRect(x - r * 3, y - .25, r * 6, .5);
+            ctx.fillRect(x - .25, y - r * 3, .5, r * 6);
           }
         }
-      }
-
-      return { stars, links };
-    };
-
-    let scene = buildScene();
-
-    const onResize = () => {
-      width = canvas.width = window.innerWidth;
-      height = canvas.height = window.innerHeight;
-      scene = buildScene();
-    };
-    window.addEventListener('resize', onResize);
-
-    const draw = () => {
-      ctx.clearRect(0, 0, width, height);
-
-      const dust = ctx.createLinearGradient(0, height * 0.15, width, height * 0.85);
-      dust.addColorStop(0, 'rgba(56, 189, 248, 0)');
-      dust.addColorStop(0.5, 'rgba(99, 102, 241, 0.035)');
-      dust.addColorStop(1, 'rgba(139, 92, 246, 0)');
-      ctx.fillStyle = dust;
-      ctx.fillRect(0, 0, width, height);
-
-      ctx.lineWidth = 0.6;
-      for (const [a, b] of scene.links) {
-        ctx.strokeStyle = 'rgba(125, 211, 252, 0.08)';
         ctx.beginPath();
-        ctx.moveTo(a.x, a.y);
-        ctx.lineTo(b.x, b.y);
-        ctx.stroke();
-      }
-
-      for (const s of scene.stars) {
-        if (!reducedMotion) s.phase += s.speed;
-        const twinkle = reducedMotion ? 0 : Math.sin(s.phase) * 0.16;
-        const alpha = Math.max(0.08, Math.min(0.95, s.baseAlpha + twinkle));
-        const [r, g, b] = s.rgb;
-
-        if (s.tier === 'hero') {
-          const halo = ctx.createRadialGradient(s.x, s.y, 0, s.x, s.y, s.r * 5.5);
-          halo.addColorStop(0, `rgba(${r}, ${g}, ${b}, ${alpha * 0.5})`);
-          halo.addColorStop(1, `rgba(${r}, ${g}, ${b}, 0)`);
-          ctx.fillStyle = halo;
-          ctx.beginPath();
-          ctx.arc(s.x, s.y, s.r * 5.5, 0, Math.PI * 2);
-          ctx.fill();
-
-          ctx.strokeStyle = `rgba(${r}, ${g}, ${b}, ${alpha * 0.34})`;
-          ctx.lineWidth = 0.7;
-          const spike = s.r * 4.2;
-          ctx.beginPath();
-          ctx.moveTo(s.x - spike, s.y);
-          ctx.lineTo(s.x + spike, s.y);
-          ctx.moveTo(s.x, s.y - spike);
-          ctx.lineTo(s.x, s.y + spike);
-          ctx.stroke();
-        }
-
-        ctx.fillStyle = `rgba(${r}, ${g}, ${b}, ${alpha})`;
-        ctx.beginPath();
-        ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+        ctx.arc(x, y, r, 0, 2 * Math.PI);
         ctx.fill();
       }
+      ctx.restore();
+      meteor();
+    }
 
-      if (!reducedMotion) {
-        animId = requestAnimationFrame(draw);
+    function resize() {
+      width = window.innerWidth;
+      height = window.innerHeight;
+      const ratio = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.round(width * ratio);
+      canvas.height = Math.round(height * ratio);
+      ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+      scale = Math.max(width / 136, (height + width * .18) / 98);
+      draw();
+    }
+
+    function tick(now) {
+      if (now - previous >= 1000 / 30 - 1) {
+        elapsed += Math.min(now - previous, 100) / 1000;
+        previous = now;
+        draw();
       }
-    };
+      frame = requestAnimationFrame(tick);
+    }
 
-    draw();
+    function sync() {
+      cancelAnimationFrame(frame);
+      if (!stars.length || document.hidden || motion.matches || canvas.dataset.paused === 'true') return;
+      previous = performance.now();
+      frame = requestAnimationFrame(tick);
+    }
+
+    syncMotion.current = sync;
+    window.addEventListener('resize', resize);
+    motion.addEventListener('change', sync);
+    document.addEventListener('visibilitychange', sync);
+    fetch('/stars.json', { signal: controller.signal })
+      .then(response => response.json())
+      .then(rows => {
+        if (controller.signal.aborted) return;
+        stars = rows.map(([ra, dec, mag, bv], index) => ({
+          ra, dec, mag,
+          tint: bv < .1 ? 0 : bv < .6 ? 1 : bv < 1.1 ? 2 : 3,
+          radius: .49 + Math.max(0, 6 - mag) ** 1.38 * .125,
+          alpha: Math.min(.96, .34 + (6 - mag) * .15),
+          phase: index * 2.4,
+          speed: 1.1 + (index % 19) / 12,
+        }));
+        resize();
+        sync();
+      })
+      .catch(error => {
+        if (!controller.signal.aborted) console.warn('Unable to load star background', error);
+      });
 
     return () => {
-      if (animId) cancelAnimationFrame(animId);
-      window.removeEventListener('resize', onResize);
+      controller.abort();
+      syncMotion.current = null;
+      cancelAnimationFrame(frame);
+      window.removeEventListener('resize', resize);
+      motion.removeEventListener('change', sync);
+      document.removeEventListener('visibilitychange', sync);
     };
   }, []);
 
-  return <canvas ref={canvasRef} className="starfield-canvas" aria-hidden="true" />;
+  return <canvas ref={ref} className="starfield-canvas" data-paused={paused} aria-hidden="true" />;
 }

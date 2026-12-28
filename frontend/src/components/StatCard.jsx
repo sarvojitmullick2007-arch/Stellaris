@@ -1,36 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
 
 const ACCENTS = {
-  cyan: {
-    color: '#38bdf8',
-    border: 'rgba(56, 189, 248, 0.3)',
-    glow: 'radial-gradient(circle at 88% 14%, rgba(56, 189, 248, 0.14), transparent 58%)',
-  },
-  violet: {
-    color: '#a78bfa',
-    border: 'rgba(139, 92, 246, 0.3)',
-    glow: 'radial-gradient(circle at 88% 14%, rgba(139, 92, 246, 0.15), transparent 58%)',
-  },
-  blue: {
-    color: '#60a5fa',
-    border: 'rgba(96, 165, 250, 0.3)',
-    glow: 'radial-gradient(circle at 88% 14%, rgba(59, 130, 246, 0.15), transparent 58%)',
-  },
-  emerald: {
-    color: '#34d399',
-    border: 'rgba(52, 211, 153, 0.26)',
-    glow: 'radial-gradient(circle at 88% 14%, rgba(52, 211, 153, 0.12), transparent 58%)',
-  },
-  amber: {
-    color: '#fbbf24',
-    border: 'rgba(251, 191, 36, 0.26)',
-    glow: 'radial-gradient(circle at 88% 14%, rgba(251, 191, 36, 0.12), transparent 58%)',
-  },
-  slate: {
-    color: '#94a3b8',
-    border: 'var(--border-subtle)',
-    glow: 'radial-gradient(circle at 88% 14%, rgba(148, 163, 184, 0.08), transparent 58%)',
-  },
+  emerald: 'var(--status-success)',
+  amber: 'var(--status-warning)',
+  slate: 'var(--text-secondary)',
 };
 
 export default function StatCard({
@@ -59,7 +32,7 @@ export default function StatCard({
     return undefined;
   }, [value]);
 
-  const theme = ACCENTS[accent] || ACCENTS.cyan;
+  const color = ACCENTS[accent] || 'var(--data)';
 
   return (
     <div
@@ -71,8 +44,6 @@ export default function StatCard({
         flexDirection: 'column',
         justifyContent: 'space-between',
         gap: 12,
-        borderColor: theme.border,
-        backgroundImage: `${theme.glow}, linear-gradient(155deg, rgba(16, 26, 58, 0.76) 0%, rgba(9, 15, 36, 0.84) 100%)`,
       }}
     >
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
@@ -94,11 +65,10 @@ export default function StatCard({
                 borderRadius: 8,
                 display: 'grid',
                 placeItems: 'center',
-                background: `${theme.color}1a`,
-                border: `1px solid ${theme.color}40`,
+                background: 'var(--bg-subtle)',
               }}
             >
-              <Icon size={14} color={theme.color} />
+              <Icon size={14} color={color} />
             </span>
           )}
           <span>{title}</span>
@@ -108,9 +78,9 @@ export default function StatCard({
 
       <div>
         <div
-          className={`font-display ${flash ? 'value-flash' : ''}`}
+          className={`mono ${flash ? 'value-flash' : ''}`}
           style={{
-            fontSize: 26,
+            fontSize: 21,
             fontWeight: 600,
             letterSpacing: '-0.025em',
             color: 'var(--starlight)',
@@ -123,9 +93,9 @@ export default function StatCard({
               style={{
                 fontSize: 13,
                 fontWeight: 500,
-                color: theme.color,
+                color: color,
                 marginLeft: 6,
-                fontFamily: 'Plus Jakarta Sans, sans-serif',
+
               }}
             >
               {unit}
@@ -140,7 +110,7 @@ export default function StatCard({
       {footer && (
         <div
           style={{
-            borderTop: '1px solid rgba(136, 174, 245, 0.13)',
+            borderTop: '1px solid var(--border-subtle)',
             paddingTop: 9,
             fontSize: 11.5,
             color: 'var(--text-muted)',

@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState, useSyncExternalStore } from 'react';
 import { AppProvider, useApp } from './context/AppContext';
 import StarfieldBg from './components/StarfieldBg';
+import CommandPalette from './components/CommandPalette';
 import Sidebar from './components/Sidebar';
 import Topbar from './components/Topbar';
 import ToastContainer from './components/ToastContainer';
@@ -17,10 +18,51 @@ import DeviceManagement from './pages/DeviceManagement';
 import Settings from './pages/Settings';
 import About from './pages/About';
 
+const mobile = window.matchMedia('(max-width: 820px)');
+const subscribe = (update) => {
+  mobile.addEventListener('change', update);
+  return () => mobile.removeEventListener('change', update);
+};
+const preference = 'stellaris.sidebarCollapsed';
+
 function Shell() {
   const { activePage } = useApp();
-  const [collapsed, setCollapsed] = useState(false);
-  const [mobileOpen, setMobileOpen] = useState(false);
+  const isMobile = useSyncExternalStore(subscribe, () => mobile.matches);
+  const [collapsed, setCollapsed] = useState(() => {
+    const compact = window.matchMedia('(max-width: 1180px)').matches;
+    try {
+      const saved = localStorage.getItem(preference);
+      return saved === null ? compact : saved === 'true';
+    } catch {
+      return compact;
+    }
+  });
+  const [paused, setPaused] = useState(false);
+  const [overlay, setOverlay] = useState(null);
+  const close = () => setOverlay(null);
+  const toggle = () => {
+    if (isMobile) return setOverlay('menu');
+    setCollapsed(!collapsed);
+    try {
+      localStorage.setItem(preference, String(!collapsed));
+    } catch {
+      // Storage may be disabled in private browsing.
+    }
+  };
+
+  useEffect(() => {
+    const shortcut = (event) => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault();
+        if (!event.repeat) setOverlay((open) => open === 'commands' ? null : 'commands');
+      }
+    };
+    window.addEventListener('keydown', shortcut);
+    return () => window.removeEventListener('keydown', shortcut);
+  }, []);
+  useEffect(() => {
+    if (!isMobile) setOverlay((open) => open === 'menu' ? null : open);
+  }, [isMobile]);
 
   const renderPage = () => {
     switch (activePage) {
@@ -52,17 +94,15 @@ function Shell() {
   };
 
   return (
-    <div className="app-shell">
-      <div className="nebula-layer" aria-hidden="true" />
-      <StarfieldBg />
-      <Sidebar
-        collapsed={collapsed}
-        onToggleCollapse={() => setCollapsed((c) => !c)}
-        mobileOpen={mobileOpen}
-        onCloseMobile={() => setMobileOpen(false)}
-      />
+    <div className="app-shell" data-paused={paused}>
+      <StarfieldBg paused={paused} />
+      {!isMobile && <Sidebar collapsed={collapsed} />}
+      {isMobile && overlay === 'menu' && <Sidebar onClose={close} />}
+      {overlay === 'commands' && <CommandPalette onClose={close} onToggle={toggle}
+        paused={paused} onToggleStars={() => setPaused(!paused)} />}
       <div className="main-column">
-        <Topbar onOpenMobileMenu={() => setMobileOpen(true)} />
+        <Topbar mobile={isMobile} collapsed={collapsed} onToggle={toggle}
+          onSearch={() => setOverlay('commands')} />
         <main key={activePage} className="page-content">
           {renderPage()}
         </main>

@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { BookmarkPlus, Compass, Moon, RefreshCw, Sparkles, Sun, Sunrise, Sunset } from 'lucide-react';
 import { api } from '../api/client';
 import { useApp } from '../context/AppContext';
+import './AstronomyExplorer.css';
 import MoonPhaseSvg from '../components/MoonPhaseSvg';
 import { InteractiveLineChart } from '../components/Charts';
 
@@ -59,35 +60,23 @@ function PlanetIllustration({ name, size = 44 }) {
   );
 }
 
-function ExplorerHeroIllustration() {
+// Decorative portrait, independent of the calculated phase below.
+// NASA Goddard / Ernie Wright, https://svs.gsfc.nasa.gov/5415/
+// frames/730x730_1x1_30p/moon.0390.jpg
+function LunarPortrait() {
   return (
-    <svg viewBox="0 0 360 220" style={{ width: '100%', maxWidth: 340, display: 'block', margin: '0 auto' }} aria-hidden="true">
-      <defs>
-        <radialGradient id="expPlanet" cx="34%" cy="30%" r="72%">
-          <stop offset="0%" stopColor="#93c5fd" />
-          <stop offset="45%" stopColor="#2563eb" />
-          <stop offset="100%" stopColor="#1e1b4b" />
-        </radialGradient>
-        <radialGradient id="expGlow" cx="50%" cy="50%" r="50%">
-          <stop offset="0%" stopColor="#38bdf8" stopOpacity="0.26" />
-          <stop offset="60%" stopColor="#8b5cf6" stopOpacity="0.16" />
-          <stop offset="100%" stopColor="#050917" stopOpacity="0" />
-        </radialGradient>
-      </defs>
-      <circle cx="190" cy="110" r="102" fill="url(#expGlow)" />
-      <polyline points="42,58 84,38 118,74 72,102" fill="none" stroke="rgba(125,211,252,0.3)" strokeWidth="1" strokeDasharray="3 3" />
-      {[[42, 58], [84, 38], [118, 74], [72, 102], [308, 46], [326, 152], [272, 184]].map(([x, y], i) => (
-        <circle key={i} cx={x} cy={y} r={i < 4 ? 2.2 : 1.6} fill="#e0f2fe" fillOpacity="0.78" />
-      ))}
-      <g className="orbital-spin-slow">
-        <circle cx="190" cy="110" r="88" fill="none" stroke="rgba(56, 189, 248, 0.28)" strokeWidth="1" strokeDasharray="4 6" />
-        <circle cx="190" cy="22" r="3.4" fill="#38bdf8" />
-      </g>
-      <ellipse cx="190" cy="110" rx="112" ry="34" transform="rotate(-18 190 110)" fill="none" stroke="rgba(167, 139, 250, 0.34)" strokeWidth="1.2" />
-      <circle cx="190" cy="110" r="46" fill="url(#expPlanet)" />
-      <path d="M 148 99 Q 190 91 232 103" fill="none" stroke="rgba(186,230,253,0.24)" strokeWidth="2.5" />
-      <circle cx="104" cy="144" r="11" fill="#cbd5e1" stroke="rgba(125,211,252,0.45)" strokeWidth="1" />
-    </svg>
+    <div className="lunar-portrait" aria-hidden="true">
+      <svg viewBox="-200 -122 400 244" fill="none">
+        <circle r="112" stroke="currentColor" opacity=".23" />
+        <circle r="108" stroke="currentColor" strokeWidth="4" strokeDasharray=".8 4.855" opacity=".47" />
+        <path d="M-128 0h28m200 0h28M0-121v20m0 202v20" stroke="var(--accent)" />
+        <g className="lunar-marker">
+          <circle r="112" stroke="var(--accent)" strokeDasharray="46 660" opacity=".65" />
+          <circle cx="112" r="3" fill="var(--accent-hover)" />
+        </g>
+      </svg>
+      <img src="/lunar-portrait.jpg" width="730" height="730" alt="" />
+    </div>
   );
 }
 
@@ -293,16 +282,16 @@ export default function AstronomyExplorer() {
     : [];
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 26 }}>
+    <div className="explorer">
       {/* 1. Hero Section */}
       <section className="hero-panel">
         <div className="hero-grid">
           <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-            <span className="eyebrow">Skyfield JPL DE421 Ephemeris</span>
-            <h1 className="font-display" style={{ fontSize: 'clamp(26px, 3vw, 34px)', fontWeight: 600, letterSpacing: '-0.02em', lineHeight: 1.15 }}>
-              ASTRONOMY EXPLORER
+            <span className="hero-identity"><Sparkles size={14} /> Skyfield JPL DE421 Ephemeris</span>
+            <h1 className="font-display" style={{ fontSize: 'clamp(26px, 2.4vw, 32px)', fontWeight: 600, letterSpacing: '-0.02em', lineHeight: 1.15 }}>
+              Astronomy Explorer
             </h1>
-            <p style={{ fontSize: 16, fontWeight: 500, color: '#93c5fd' }}>
+            <p style={{ fontSize: 16, fontWeight: 500, color: 'var(--data)' }}>
               Discover the celestial world around you.
             </p>
             <p style={{ fontSize: 13.5, color: 'var(--text-secondary)', maxWidth: 560 }}>
@@ -314,15 +303,15 @@ export default function AstronomyExplorer() {
               <span className="badge badge-violet">Civil · Nautical · Astronomical Twilight</span>
             </div>
           </div>
-          <ExplorerHeroIllustration />
+          <LunarPortrait />
         </div>
       </section>
 
       {/* 2. Observer Configuration Bar */}
       <div className="card card-accent-blue">
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(155px, 1fr))', gap: 14, alignItems: 'end' }}>
+        <div className="observer-fields">
           <div className="field">
-            <label htmlFor="astro-target">Selected Celestial Object</label>
+            <label htmlFor="astro-target">Celestial object</label>
             <select id="astro-target" className="select" value={target} onChange={(e) => setTarget(e.target.value)}>
               {OBJECTS.map((o) => (
                 <option key={o} value={o}>{o}</option>
@@ -330,7 +319,7 @@ export default function AstronomyExplorer() {
             </select>
           </div>
           <div className="field">
-            <label htmlFor="astro-loc">Observing Site</label>
+            <label htmlFor="astro-loc">Observing site</label>
             <input id="astro-loc" className="input" value={locName} onChange={(e) => setLocName(e.target.value)} />
           </div>
           <div className="field">
@@ -342,10 +331,10 @@ export default function AstronomyExplorer() {
             <input id="astro-lon" className="input mono" type="number" step="0.0001" min="-180" max="180" value={lon} onChange={(e) => setLon(e.target.value)} />
           </div>
           <div className="field">
-            <label htmlFor="astro-dt">Epoch (blank = Now)</label>
+            <label htmlFor="astro-dt">Epoch (blank uses current time)</label>
             <input id="astro-dt" className="input" type="datetime-local" value={obsDateTime} onChange={(e) => setObsDateTime(e.target.value)} />
           </div>
-          <div style={{ display: 'flex', gap: 8 }}>
+          <div className="observer-actions">
             <button className="btn btn-primary" onClick={() => fetchAstro(false)} disabled={loading}>
               <RefreshCw size={14} className={loading ? 'spin' : ''} /> Compute
             </button>
@@ -368,7 +357,7 @@ export default function AstronomyExplorer() {
               </p>
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: 20, alignItems: 'stretch' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 320px), 1fr))', gap: 20, alignItems: 'stretch' }}>
               <div className="card" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
                 <CentralSkyDome
                   objects={data.all_objects}
@@ -380,7 +369,7 @@ export default function AstronomyExplorer() {
 
               <div className="card card-accent-blue" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: 16 }}>
                 <div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
                     <span className="badge badge-info"><Sparkles size={12} /> {data.ephemeris_source}</span>
                     <span className={`badge ${sel.is_above_horizon ? 'badge-success' : 'badge-warning'}`}>
                       {sel.is_above_horizon ? 'Above Horizon' : 'Below Horizon'}
@@ -446,7 +435,7 @@ export default function AstronomyExplorer() {
               <p className="section-lead">Click any celestial body card to inspect its position and orbital curve</p>
             </div>
 
-            <div className="grid-3">
+            <div className="grid-3 body-grid">
               {data.all_objects.map((o) => {
                 const isSelected = o.name === sel.name;
                 return (
@@ -508,7 +497,7 @@ export default function AstronomyExplorer() {
             </div>
 
             <div className="card card-accent-violet">
-              <div style={{ display: 'grid', gridTemplateColumns: 'auto 1fr', gap: 28, alignItems: 'center' }} className="lunar-grid">
+              <div style={{ display: 'grid', gridTemplateColumns: 'auto minmax(0, 1fr)', gap: 28, alignItems: 'center' }} className="lunar-grid">
                 <div className="planetarium-lens" style={{ padding: 18, display: 'grid', placeItems: 'center' }}>
                   <MoonPhaseSvg phaseAngle={data.moon_phase_angle_deg} illumination={data.moon_illumination_pct} size={146} />
                 </div>
@@ -522,7 +511,7 @@ export default function AstronomyExplorer() {
                     <span className="badge badge-violet">Phase Angle {data.moon_phase_angle_deg.toFixed(1)}°</span>
                   </div>
 
-                  <div className="grid-5">
+                  <div className="lunar-values">
                     <div style={{ padding: 12, borderRadius: 10, background: 'rgba(139, 92, 246, 0.08)', border: '1px solid rgba(139, 92, 246, 0.24)' }}>
                       <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>Illumination</div>
                       <div className="font-display mono" style={{ fontSize: 20, fontWeight: 600, color: '#c4b5fd' }}>
