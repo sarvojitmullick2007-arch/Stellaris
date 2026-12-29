@@ -1,0 +1,64 @@
+﻿.explorer {
+  container: explorer / inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.lunar-portrait {
+  position: relative;
+  width: min(100%, 420px);
+  aspect-ratio: 400 / 244;
+  margin: auto;
+  display: grid;
+  place-items: center;
+  color: var(--data);
+  background: radial-gradient(circle, #91b2d53b 28%, #729cc214 44%, transparent 64%);
+}
+.lunar-portrait svg { position: absolute; width: 100%; }
+.lunar-portrait img {
+  width: 54%;
+  height: auto;
+  clip-path: circle(43.4%);
+}
+.lunar-marker { animation: lunar-sweep 76s linear infinite; }
+@keyframes lunar-sweep { from { transform: rotate(-46deg); } to { transform: rotate(314deg); } }
+.app-shell[data-paused=true] .lunar-marker { animation-play-state: paused; }
+
+.observer-fields {
+  display: grid;
+  align-items: end;
+  gap: 16px;
+  grid-template-columns: 1.1fr 1.35fr 1fr 1fr minmax(238px, 1.7fr) auto;
+}
+.observer-actions { display: flex; gap: 8px; }
+.observer-actions button { flex: 1 0 auto; white-space: nowrap; min-height: 40px; }
+.explorer .body-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 288px), 1fr)); }
+.body-grid > .card > :last-child { margin-top: auto; }
+.lunar-values {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 136px), 1fr));
+  gap: 12px;
+}
+.lunar-values > div { display: flex; flex-direction: column; justify-content: space-between; }
+
+@container explorer (width < 1100px) {
+  .observer-fields { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .observer-fields > :nth-child(n+5) { grid-column: span 2; }
+}
+@container explorer (width >= 700px) {
+  .explorer .hero-grid { grid-template-columns: minmax(0, 1.35fr) minmax(260px, .85fr); }
+}
+@container explorer (width < 700px) {
+  .explorer .hero-grid { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .observer-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .observer-actions button { min-height: 44px; }
+  .explorer .lunar-grid { grid-template-columns: minmax(0, 1fr) !important; }
+}
+@container explorer (width < 340px) {
+  .observer-fields > :nth-child(-n+2) { grid-column: span 2; }
+}
+@container explorer (width < 460px) {
+  .explorer .hero-identity { letter-spacing: .08em; }
+  .explorer .hero-identity::after { display: none; }
+}

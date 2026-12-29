@@ -16,20 +16,19 @@ export default function ToastContainer() {
         display: 'flex',
         flexDirection: 'column',
         gap: 8,
-        maxWidth: 370,
+        maxWidth: 'min(370px, 90vw)',
       }}
     >
       {toasts.map((t) => {
         const Icon = t.type === 'success' ? CheckCircle2 : t.type === 'error' ? XCircle : Info;
-        const color = t.type === 'success' ? '#4ade80' : t.type === 'error' ? '#f87171' : '#38bdf8';
+        const color = t.type === 'success' ? 'var(--status-success)' : t.type === 'error' ? 'var(--status-error)' : 'var(--data)';
         return (
           <div
             key={t.id}
             className="card"
             style={{
               padding: '11px 14px',
-              background: 'rgba(9, 16, 38, 0.96)',
-              borderColor: `${color}55`,
+              background: 'var(--bg-secondary)',
               boxShadow: 'var(--shadow-elevated)',
               display: 'flex',
               alignItems: 'center',

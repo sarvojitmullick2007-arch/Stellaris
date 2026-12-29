@@ -16,104 +16,13 @@ import {
 import { api } from '../api/client';
 import { useApp } from '../context/AppContext';
 import StatCard from '../components/StatCard';
+import WeatherQuality from '../components/WeatherQuality';
 import EmptyState from '../components/EmptyState';
 import { InteractiveLineChart } from '../components/Charts';
-
-function HeroCelestialIllustration() {
-  return (
-    <svg
-      viewBox="0 0 360 270"
-      style={{ width: '100%', maxWidth: 340, display: 'block', margin: '0 auto' }}
-      aria-hidden="true"
-    >
-      <defs>
-        <radialGradient id="heroNebula" cx="55%" cy="48%" r="50%">
-          <stop offset="0%" stopColor="#38bdf8" stopOpacity="0.24" />
-          <stop offset="48%" stopColor="#8b5cf6" stopOpacity="0.16" />
-          <stop offset="100%" stopColor="#050a18" stopOpacity="0" />
-        </radialGradient>
-        <radialGradient id="planetBody" cx="34%" cy="30%" r="72%">
-          <stop offset="0%" stopColor="#7dd3fc" />
-          <stop offset="35%" stopColor="#2563eb" />
-          <stop offset="72%" stopColor="#1e1b4b" />
-          <stop offset="100%" stopColor="#040817" />
-        </radialGradient>
-        <radialGradient id="planetLimb" cx="50%" cy="50%" r="50%">
-          <stop offset="78%" stopColor="#38bdf8" stopOpacity="0" />
-          <stop offset="96%" stopColor="#67e8f9" stopOpacity="0.32" />
-          <stop offset="100%" stopColor="#38bdf8" stopOpacity="0" />
-        </radialGradient>
-        <linearGradient id="ringGrad" x1="0%" y1="0%" x2="100%" y2="0%">
-          <stop offset="0%" stopColor="#38bdf8" stopOpacity="0.08" />
-          <stop offset="35%" stopColor="#7dd3fc" stopOpacity="0.55" />
-          <stop offset="65%" stopColor="#a78bfa" stopOpacity="0.48" />
-          <stop offset="100%" stopColor="#8b5cf6" stopOpacity="0.06" />
-        </linearGradient>
-        <radialGradient id="moonOrb" cx="32%" cy="30%" r="70%">
-          <stop offset="0%" stopColor="#f8fafc" />
-          <stop offset="65%" stopColor="#94a3b8" />
-          <stop offset="100%" stopColor="#1e293b" />
-        </radialGradient>
-      </defs>
-
-      {/* Atmospheric nebula backdrop */}
-      <circle cx="195" cy="135" r="126" fill="url(#heroNebula)" />
-
-      {/* Outer orbital rings */}
-      <g className="orbital-spin-slow">
-        <circle cx="195" cy="135" r="108" fill="none" stroke="rgba(125, 211, 252, 0.22)" strokeWidth="1" strokeDasharray="3 6" />
-        <circle cx="195" cy="27" r="3" fill="#67e8f9" />
-      </g>
-      <g className="orbital-spin-reverse">
-        <ellipse cx="195" cy="135" rx="134" ry="56" transform="rotate(-18 195 135)" fill="none" stroke="rgba(167, 139, 250, 0.24)" strokeWidth="1" />
-        <circle cx="67" cy="176" r="2.6" fill="#c4b5fd" />
-      </g>
-
-      {/* Distant starfield sparkles */}
-      {[
-        [44, 52, 1.5], [82, 34, 1.1], [312, 48, 1.8], [330, 198, 1.3], [56, 222, 1.4], [278, 228, 1.1],
-      ].map(([x, y, r], i) => (
-        <circle key={i} cx={x} cy={y} r={r} fill="#e0f2fe" fillOpacity="0.75" />
-      ))}
-
-      {/* Back planetary ring arc */}
-      <ellipse
-        cx="195"
-        cy="135"
-        rx="98"
-        ry="28"
-        transform="rotate(-16 195 135)"
-        fill="none"
-        stroke="url(#ringGrad)"
-        strokeWidth="6"
-        strokeOpacity="0.55"
-      />
-
-      {/* Primary celestial planet sphere */}
-      <circle cx="195" cy="135" r="56" fill="url(#planetBody)" />
-      <circle cx="195" cy="135" r="59" fill="url(#planetLimb)" />
-      {/* Subtle atmospheric bands */}
-      <path d="M 145 122 Q 195 112 246 126" fill="none" stroke="rgba(186, 230, 253, 0.16)" strokeWidth="3" />
-      <path d="M 143 144 Q 195 136 247 148" fill="none" stroke="rgba(167, 139, 250, 0.16)" strokeWidth="2.5" />
-
-      {/* Front ring highlight */}
-      <path
-        d="M 101 162 A 98 28 -16 0 0 289 108"
-        fill="none"
-        stroke="url(#ringGrad)"
-        strokeWidth="4.5"
-        strokeLinecap="round"
-      />
-
-      {/* Orbiting companion moon */}
-      <circle cx="106" cy="84" r="14" fill="url(#moonOrb)" />
-      <circle cx="106" cy="84" r="14" fill="none" stroke="rgba(186, 230, 253, 0.35)" strokeWidth="0.8" />
-    </svg>
-  );
-}
+import RingedPlanet from '../components/RingedPlanet';
 
 export default function Overview() {
-  const { setActivePage, formatTimestamp, lastSensorEvent, notify } = useApp();
+  const { settings, setActivePage, formatTimestamp, lastSensorEvent, notify } = useApp();
   const [data, setData] = useState(null);
   const [target, setTarget] = useState('Jupiter');
   const [loading, setLoading] = useState(true);
@@ -172,46 +81,13 @@ export default function Overview() {
       <section className="hero-panel">
         <div className="hero-grid">
           <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-              <span className="badge badge-info">
-                <Sparkles size={12} /> STELLARIS
-              </span>
-              <span className="badge badge-violet">Observatory Environmental & Celestial Intelligence</span>
-            </div>
-
+            <div className="hero-identity"><Sparkles size={14} /> STELLARIS</div>
             <div>
-              <div
-                className="font-display"
-                style={{
-                  fontSize: 13,
-                  fontWeight: 600,
-                  letterSpacing: '0.24em',
-                  color: 'var(--highlight-cyan)',
-                  marginBottom: 6,
-                }}
-              >
-                STELLARIS
-              </div>
               <h1
                 className="font-display"
-                style={{
-                  fontSize: 'clamp(24px, 3vw, 34px)',
-                  fontWeight: 700,
-                  letterSpacing: '-0.02em',
-                  lineHeight: 1.15,
-                  color: 'var(--starlight)',
-                }}
+                style={{ fontSize: 'clamp(26px, 2.4vw, 32px)', lineHeight: 1.16 }}
               >
-                EXPLORE THE NIGHT.{' '}
-                <span
-                  style={{
-                    background: 'linear-gradient(90deg, #7dd3fc 0%, #c4b5fd 100%)',
-                    WebkitBackgroundClip: 'text',
-                    WebkitTextFillColor: 'transparent',
-                  }}
-                >
-                  UNDERSTAND THE SKY.
-                </span>
+                Explore the night. <span>Understand the sky.</span>
               </h1>
             </div>
 
@@ -233,9 +109,12 @@ export default function Overview() {
             </div>
           </div>
 
-          <HeroCelestialIllustration />
+          <RingedPlanet />
         </div>
       </section>
+
+      {settings && <WeatherQuality latitude={settings.latitude} longitude={settings.longitude}
+        location={settings.location_name} />}
 
       {/* Scientific Integrity Disclaimer */}
       <div className="notice-banner">

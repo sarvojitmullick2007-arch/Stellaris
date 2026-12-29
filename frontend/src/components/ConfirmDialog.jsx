@@ -18,9 +18,9 @@ export default function ConfirmDialog({ open, title, message, confirmLabel = 'Co
       role="dialog"
       aria-modal="true"
     >
-      <div className="card" style={{ maxWidth: 420, width: '100%', background: 'rgba(11, 19, 44, 0.96)', borderColor: 'rgba(96, 165, 250, 0.32)' }}>
+      <div className="card" style={{ maxWidth: 420, width: '100%', background: 'var(--bg-secondary)', borderColor: 'var(--border-subtle)' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 10 }}>
-          <AlertTriangle size={18} color="#fbbf24" />
+          <AlertTriangle size={18} color="var(--status-warning)" />
           <strong className="font-display" style={{ fontSize: 15 }}>{title}</strong>
         </div>
         <p style={{ fontSize: 13, color: 'var(--text-secondary)', marginBottom: 18 }}>{message}</p>

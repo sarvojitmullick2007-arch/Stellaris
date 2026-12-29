@@ -12,6 +12,7 @@ export function AppProvider({ children }) {
   const [settings, setSettings] = useState(null);
   const [wsStatus, setWsStatus] = useState('connecting');
   const [espStatus, setEspStatus] = useState('awaiting_data');
+  const [lastReadingAt, setLastReadingAt] = useState(null);
   const [lastSensorEvent, setLastSensorEvent] = useState(null);
   const [toasts, setToasts] = useState([]);
   const [notifications, setNotifications] = useState([]);
@@ -88,9 +89,10 @@ export function AppProvider({ children }) {
   const refreshConnectionBadge = useCallback(async () => {
     try {
       const sensor = await api.getLatestSensor('', false);
+      setLastReadingAt(sensor.reading?.recorded_at || null);
       setEspStatus(sensor.connection_status || 'awaiting_data');
     } catch {
-      setEspStatus('disconnected');
+      setEspStatus('unavailable');
     }
   }, []);
 
@@ -108,8 +110,9 @@ export function AppProvider({ children }) {
       (msg) => {
         if (msg?.event === 'sensor_reading') {
           setLastSensorEvent(msg.data);
-          if (!msg.data?.is_simulated) {
-            setEspStatus('connected');
+          if (msg.data && !msg.data.is_simulated) {
+            setLastReadingAt(msg.data.recorded_at);
+            setEspStatus(msg.data.sensor_status === 'error' ? 'error' : 'connected');
           }
         }
       },
@@ -159,6 +162,7 @@ export function AppProvider({ children }) {
         loadSettings,
         wsStatus,
         espStatus,
+        lastReadingAt,
         refreshConnectionBadge,
         lastSensorEvent,
         toasts,

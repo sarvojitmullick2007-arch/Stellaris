@@ -1,9 +1,10 @@
-import React from 'react';
+import React, { useState } from 'react';
+import { createPortal } from 'react-dom';
+import Modal from './Modal';
 import {
   Activity,
   Camera,
-  ChevronLeft,
-  ChevronRight,
+  Radio,
   Compass,
   Cpu,
   FileBarChart,
@@ -11,7 +12,7 @@ import {
   Info,
   LayoutDashboard,
   Settings as SettingsIcon,
-  Sparkles,
+  Telescope,
   Wind,
   X,
 } from 'lucide-react';
@@ -22,7 +23,7 @@ export const NAV_ITEMS = [
   { id: 'live', label: 'Live Monitoring', icon: Activity, group: 'Observatory' },
   { id: 'sky', label: 'Sky Analysis', icon: Camera, group: 'Observatory' },
   { id: 'aqi', label: 'Air Quality', icon: Wind, group: 'Observatory' },
-  { id: 'astronomy', label: 'Astronomy Explorer', icon: Sparkles, group: 'Celestial Intelligence' },
+  { id: 'astronomy', label: 'Astronomy Explorer', icon: Telescope, group: 'Celestial Intelligence' },
   { id: 'planner', label: 'Observation Planner', icon: Compass, group: 'Celestial Intelligence' },
   { id: 'history', label: 'Historical Data', icon: History, group: 'Operations' },
   { id: 'reports', label: 'Reports', icon: FileBarChart, group: 'Operations' },
@@ -33,93 +34,81 @@ export const NAV_ITEMS = [
 
 const GROUPS = ['Observatory', 'Celestial Intelligence', 'Operations', 'System'];
 
-export default function Sidebar({ collapsed, onToggleCollapse, mobileOpen, onCloseMobile }) {
-  const { activePage, setActivePage } = useApp();
 
-  const handleSelect = (id) => {
+const states = {
+  connected: ['Connected', 'success'],
+  awaiting_data: ['Awaiting sensor', 'muted'],
+  disconnected: ['Offline', 'warning'],
+  error: ['Sensor error', 'error'],
+  unavailable: ['Connection unavailable', 'error'],
+};
+
+export function StationStatus() {
+  const { espStatus, wsStatus } = useApp();
+  const [label, tone] = states[espStatus] || states.unavailable;
+  return (
+    <span className="station" title={`Station: ${label} · WebSocket: ${wsStatus}`}>
+      <span className={`dot dot-${tone}`} />
+      <span>{label}</span>
+    </span>
+  );
+}
+
+function NavButton({ item, collapsed, current, onSelect }) {
+  const [top, setTop] = useState(null);
+  const show = (e) => setTop(e.currentTarget.getBoundingClientRect().top + 20);
+  const hide = () => setTop(null);
+  return (
+    <button className="nav-item" aria-current={current ? 'page' : undefined}
+      aria-label={item.label} onClick={() => { hide(); onSelect(item.id); }}
+      onFocus={show} onBlur={hide} onMouseEnter={show} onMouseLeave={hide}
+      onKeyDown={(e) => { if (e.key === 'Escape') hide(); }}>
+      <item.icon size={18} />
+      <span>{item.label}</span>
+      {collapsed && top !== null && createPortal(
+        <span className="nav-tip" role="tooltip" style={{ top }}>{item.label}</span>, document.body
+      )}
+    </button>
+  );
+}
+
+export default function Sidebar({ collapsed, onClose }) {
+  const { activePage, setActivePage, lastReadingAt, formatTimestamp } = useApp();
+  const select = (id) => {
     setActivePage(id);
-    onCloseMobile?.();
+    onClose?.();
   };
 
-  return (
-    <>
-      <div
-        className={`sidebar-backdrop ${mobileOpen ? 'open' : ''}`}
-        onClick={onCloseMobile}
-        aria-hidden="true"
-      />
-      <aside
-        className={`sidebar ${collapsed ? 'collapsed' : ''} ${mobileOpen ? 'mobile-open' : ''}`}
-        aria-label="Primary Navigation"
-      >
-        <div className="sidebar-brand">
-          <div className="brand-lockup">
-            <div className="brand-mark" aria-hidden="true">
-              <svg width="22" height="22" viewBox="0 0 28 28" fill="none">
-                <circle cx="14" cy="14" r="10.5" stroke="#38bdf8" strokeOpacity="0.45" strokeWidth="1.2" strokeDasharray="3 2.5" />
-                <ellipse cx="14" cy="14" rx="11.5" ry="4.4" transform="rotate(-24 14 14)" stroke="#a78bfa" strokeOpacity="0.72" strokeWidth="1.15" />
-                <circle cx="14" cy="14" r="3.8" fill="url(#stellarisCore)" />
-                <circle cx="22.5" cy="9.4" r="1.5" fill="#67e8f9" />
-                <defs>
-                  <radialGradient id="stellarisCore" cx="35%" cy="35%" r="70%">
-                    <stop offset="0%" stopColor="#e0f2fe" />
-                    <stop offset="100%" stopColor="#3b82f6" />
-                  </radialGradient>
-                </defs>
-              </svg>
-            </div>
-            {!collapsed && (
-              <div>
-                <div className="brand-title">STELLARIS</div>
-                <div className="brand-sub">Celestial Console</div>
-              </div>
-            )}
+  const content = (
+    <aside className={collapsed ? 'sidebar collapsed' : 'sidebar'}>
+      <div className="sidebar-brand">
+        <img src="/stellaris.svg" width="36" height="36" alt="" />
+        <span className="font-display">STELLARIS</span>
+        {onClose && <button className="btn btn-icon" aria-label="Close navigation" onClick={onClose}><X /></button>}
+      </div>
+      <nav aria-label="Primary">
+        {GROUPS.map(group => (
+          <div key={group}>
+            <div className="category">{group}</div>
+            {NAV_ITEMS.filter(item => item.group === group).map(item => (
+              <NavButton key={item.id} item={item} collapsed={collapsed}
+                current={activePage === item.id} onSelect={select} />
+            ))}
           </div>
-
-          <button
-            className="btn btn-icon"
-            onClick={mobileOpen ? onCloseMobile : onToggleCollapse}
-            title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-            aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-          >
-            {mobileOpen ? <X size={15} /> : collapsed ? <ChevronRight size={15} /> : <ChevronLeft size={15} />}
-          </button>
+        ))}
+      </nav>
+      <footer className="sidebar-footer">
+        <Radio size={18} />
+        <div>
+          <StationStatus />
+          <div className="reading">{lastReadingAt
+            ? <>Last reading <div className="mono">{formatTimestamp(lastReadingAt)}</div></>
+            : 'No reading available'}</div>
         </div>
-
-        <nav className="sidebar-nav">
-          {GROUPS.map((group) => (
-            <div key={group}>
-              {!collapsed && <div className="nav-section-label">{group}</div>}
-              {NAV_ITEMS.filter((item) => item.group === group).map((item) => {
-                const Icon = item.icon;
-                const isActive = activePage === item.id;
-                return (
-                  <button
-                    key={item.id}
-                    className={`nav-item ${isActive ? 'active' : ''}`}
-                    onClick={() => handleSelect(item.id)}
-                    title={collapsed ? item.label : undefined}
-                    aria-current={isActive ? 'page' : undefined}
-                  >
-                    <Icon size={16} style={{ flexShrink: 0 }} />
-                    {!collapsed && <span>{item.label}</span>}
-                  </button>
-                );
-              })}
-            </div>
-          ))}
-        </nav>
-
-        {!collapsed && (
-          <div className="sidebar-footer">
-            <div style={{ display: 'flex', alignItems: 'center', gap: 6, color: 'var(--text-secondary)', fontWeight: 500 }}>
-              <span className="dot dot-info" />
-              <span>DE421 Ephemeris Ready</span>
-            </div>
-            <div style={{ marginTop: 3 }}>ESP32 · TSL2591 · OpenCV</div>
-          </div>
-        )}
-      </aside>
-    </>
+      </footer>
+    </aside>
   );
+  return onClose
+    ? <Modal className="drawer" label="Navigation" onClose={onClose}>{content}</Modal>
+    : content;
 }

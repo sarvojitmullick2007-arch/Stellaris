@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { api } from '../api/client';
 import { useApp } from '../context/AppContext';
+import WeatherQuality from '../components/WeatherQuality';
 import EmptyState from '../components/EmptyState';
 
 const OBJECTS = ['Moon', 'Mercury', 'Venus', 'Mars', 'Jupiter', 'Saturn', 'Uranus', 'Neptune', 'Sun'];
@@ -226,6 +227,8 @@ export default function ObservationPlanner() {
           </div>
         </div>
       </section>
+
+      <WeatherQuality latitude={lat} longitude={lon} location={location} day={obsTime.slice(0, 10)} />
 
       {plan && (
         <>

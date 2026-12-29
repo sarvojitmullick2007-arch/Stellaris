@@ -7,6 +7,7 @@ from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
+from starlette.concurrency import run_in_threadpool
 
 from backend.config import PROJECT_ROOT, get_settings
 from backend.database import init_db
@@ -16,12 +17,14 @@ from backend.routes import (
     auth,
     devices,
     observations,
+    prediction,
     reports,
     sensors,
     settings as settings_route,
     sky_analysis,
 )
 from backend.utils.ws_manager import ws_manager
+from backend.services.prediction_service import TFLitePredictor
 
 logging.basicConfig(
     level=logging.INFO,
@@ -29,12 +32,23 @@ logging.basicConfig(
 )
 
 app_config = get_settings()
+logger = logging.getLogger(__name__)
+MODEL_PATH = PROJECT_ROOT / "ml" / "models" / "stellaris_model.tflite"
+MODEL_METADATA_PATH = PROJECT_ROOT / "ml" / "models" / "stellaris_model_metadata.json"
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     init_db()
-    yield
+    app.state.predictor = None
+    try:
+        app.state.predictor = await run_in_threadpool(TFLitePredictor, MODEL_PATH, MODEL_METADATA_PATH)
+    except Exception:
+        logger.warning("Prediction model unavailable at startup")
+    try:
+        yield
+    finally:
+        app.state.predictor = None
 
 
 app = FastAPI(
@@ -58,6 +72,7 @@ app.include_router(air_quality.router)
 app.include_router(sky_analysis.router)
 app.include_router(astronomy.router)
 app.include_router(observations.router)
+app.include_router(prediction.router)
 app.include_router(reports.router)
 app.include_router(devices.router)
 app.include_router(settings_route.router)
