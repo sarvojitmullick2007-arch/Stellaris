@@ -3,9 +3,32 @@
  */
 
 const JSON_HEADERS = { 'Content-Type': 'application/json' };
+const TOKEN_KEY = 'stellaris_auth_token';
+
+export function getStoredToken() {
+  try {
+    return localStorage.getItem(TOKEN_KEY) || '';
+  } catch {
+    return '';
+  }
+}
+
+export function setStoredToken(token) {
+  try {
+    if (token) localStorage.setItem(TOKEN_KEY, token);
+    else localStorage.removeItem(TOKEN_KEY);
+  } catch {
+    // ignore storage errors
+  }
+}
 
 async function request(url, options = {}) {
-  const res = await fetch(url, options);
+  const token = getStoredToken();
+  const headers = { ...(options.headers || {}) };
+  if (token && !headers.Authorization) {
+    headers.Authorization = `Bearer ${token}`;
+  }
+  const res = await fetch(url, { credentials: 'include', ...options, headers });
   if (!res.ok) {
     let detail = `Request failed (${res.status})`;
     try {
@@ -22,6 +45,15 @@ async function request(url, options = {}) {
 
 export const api = {
   health: () => request('/api/health'),
+
+  // Auth
+  requestOtp: (email) =>
+    request('/api/auth/request-otp', { method: 'POST', headers: JSON_HEADERS, body: JSON.stringify({ email }) }),
+  verifyOtp: (email, code) =>
+    request('/api/auth/verify-otp', { method: 'POST', headers: JSON_HEADERS, body: JSON.stringify({ email, code }) }),
+  getMe: () => request('/api/auth/me'),
+  logout: () => request('/api/auth/logout', { method: 'POST' }),
+
   getOverview: (target = 'Jupiter') =>
     request(`/api/overview?target_object=${encodeURIComponent(target)}`),
 

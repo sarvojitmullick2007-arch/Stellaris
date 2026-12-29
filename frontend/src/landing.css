@@ -1,0 +1,963 @@
+/* ============================================================================
+   STELLARIS — Cinematic Landing Page & Email Auth Styles
+   Deep-black night sky, italic serif + refined sans-serif, peaceful rigging
+   ============================================================================ */
+
+.stellar-experience {
+  position: relative;
+  min-height: 100vh;
+  background: #020308;
+  color: #f4f7fb;
+  overflow-x: clip;
+  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+.stellar-night-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.serif-italic {
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-style: italic;
+}
+
+.serif-display {
+  font-family: 'Cormorant Garamond', Georgia, serif;
+}
+
+/* Smooth fade transition wrapper between Landing / Auth / Dashboard */
+.view-fade {
+  animation: stellarFadeIn 0.72s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes stellarFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* Minimal Transparent Navigation Bar */
+.stellar-nav {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 22px clamp(20px, 5vw, 68px);
+  background: linear-gradient(180deg, rgba(2, 3, 8, 0.76) 0%, rgba(2, 3, 8, 0.22) 68%, transparent 100%);
+  transition: background 0.3s ease, border-color 0.3s ease, backdrop-filter 0.3s ease;
+}
+
+.stellar-nav.scrolled {
+  background: rgba(3, 5, 13, 0.78);
+  backdrop-filter: blur(14px);
+  border-bottom: 1px solid rgba(203, 213, 225, 0.08);
+  padding-top: 15px;
+  padding-bottom: 15px;
+}
+
+.stellar-logo-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 11px;
+  background: none;
+  border: none;
+  color: #f8fafc;
+  cursor: pointer;
+  padding: 0;
+  text-decoration: none;
+}
+
+.stellar-logo-text {
+  font-family: 'Sora', sans-serif;
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: 0.28em;
+  color: #f1f5f9;
+}
+
+.stellar-nav-links {
+  display: flex;
+  align-items: center;
+  gap: clamp(16px, 2.6vw, 34px);
+}
+
+.stellar-nav-link {
+  background: none;
+  border: none;
+  color: rgba(226, 232, 240, 0.74);
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 12.5px;
+  font-weight: 400;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  cursor: pointer;
+  padding: 6px 2px;
+  transition: color 0.25s ease;
+}
+
+.stellar-nav-link:hover {
+  color: #ffffff;
+}
+
+.stellar-nav-cta {
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(203, 213, 225, 0.34);
+  color: #f8fafc;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 11.5px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  padding: 8px 18px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: all 0.28s ease;
+}
+
+.stellar-nav-cta:hover {
+  border-color: rgba(191, 219, 254, 0.75);
+  background: rgba(148, 182, 240, 0.1);
+  box-shadow: 0 0 22px -4px rgba(147, 197, 253, 0.38);
+}
+
+/* Full-Viewport Hero Composition */
+.stellar-hero {
+  position: relative;
+  z-index: 1;
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  padding: 96px clamp(20px, 5vw, 68px) 48px;
+  overflow: hidden;
+}
+
+.stellar-hero-inner {
+  position: relative;
+  z-index: 3;
+  width: 100%;
+  max-width: 1380px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+  align-items: center;
+  gap: 24px;
+}
+
+.stellar-hero-copy {
+  max-width: 560px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding-bottom: 40px;
+}
+
+.hero-reveal {
+  opacity: 0;
+  transform: translateY(16px);
+  animation: heroRise 0.95s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.hero-reveal.d1 { animation-delay: 0.12s; }
+.hero-reveal.d2 { animation-delay: 0.26s; }
+.hero-reveal.d3 { animation-delay: 0.42s; }
+.hero-reveal.d4 { animation-delay: 0.56s; }
+.hero-reveal.d5 { animation-delay: 0.7s; }
+
+@keyframes heroRise {
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.stellar-hero-brand {
+  font-family: 'Sora', sans-serif;
+  font-size: clamp(34px, 4.6vw, 54px);
+  font-weight: 500;
+  letter-spacing: 0.3em;
+  color: #ffffff;
+  line-height: 1.08;
+  text-shadow: 0 0 38px rgba(147, 197, 253, 0.16);
+}
+
+.stellar-hero-tagline {
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-style: italic;
+  font-weight: 400;
+  font-size: clamp(22px, 2.3vw, 29px);
+  letter-spacing: 0.04em;
+  color: rgba(203, 213, 225, 0.88);
+  margin-top: 8px;
+}
+
+.stellar-hero-rule {
+  width: 56px;
+  height: 1px;
+  background: linear-gradient(90deg, rgba(203, 213, 225, 0.65), transparent);
+  margin: 26px 0 24px;
+}
+
+.stellar-hero-heading {
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-weight: 500;
+  font-size: clamp(30px, 3.3vw, 44px);
+  line-height: 1.18;
+  letter-spacing: -0.005em;
+  color: #f8fafc;
+}
+
+.stellar-hero-desc {
+  margin-top: 18px;
+  font-size: 14.5px;
+  font-weight: 300;
+  line-height: 1.78;
+  color: rgba(203, 213, 225, 0.78);
+  max-width: 480px;
+}
+
+.stellar-cta-btn {
+  margin-top: 34px;
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  padding: 13px 28px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(203, 213, 225, 0.42);
+  border-radius: 3px;
+  color: #f8fafc;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: all 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.stellar-cta-btn .arrow {
+  display: inline-block;
+  transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.stellar-cta-btn:hover {
+  background: rgba(147, 197, 253, 0.09);
+  border-color: rgba(219, 234, 254, 0.82);
+  box-shadow: 0 0 32px -6px rgba(147, 197, 253, 0.42), inset 0 0 18px rgba(147, 197, 253, 0.06);
+  transform: translateY(-1px);
+}
+
+.stellar-cta-btn:hover .arrow {
+  transform: translateX(5px);
+}
+
+.stellar-cta-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* Full-bleed seamless telescope horizon spanning entire viewport (no left or bottom seam) */
+.stellar-hero-visual {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  display: flex;
+  justify-content: flex-end;
+  align-items: flex-end;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 84%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 0%, #000 84%, transparent 100%);
+}
+
+.telescope-stage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+}
+
+.telescope-svg {
+  width: 100%;
+  height: 100%;
+  max-height: 98vh;
+  display: block;
+}
+
+/* Transparent scrim — bottom blends via SVG mask so stars continue seamlessly on scroll */
+.stellar-hero-scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background: none;
+}
+
+/* === COORDINATED, COLLISION-FREE TELESCOPE OBSERVER ANIMATIONS (9s brisk, natural cycle) ===
+   Telescope pivots at (786, 368). Range -1.5° to -5.5° keeps ~17px clear eye-relief gap
+   in front of the observer's nose tip across every single frame! */
+.rig-telescope {
+  transform-origin: 786px 368px;
+  animation: telescopeScan 9s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+}
+
+@keyframes telescopeScan {
+  0%, 14% { transform: rotate(-1.5deg); }
+  32%, 52% { transform: rotate(-5.5deg); }
+  70%, 86% { transform: rotate(-2.8deg); }
+  100% { transform: rotate(-1.5deg); }
+}
+
+.rig-torso {
+  transform-origin: 448px 470px;
+  animation: torsoBreathLean 9s ease-in-out infinite;
+}
+
+@keyframes torsoBreathLean {
+  0%, 14% { transform: rotate(0.5deg) scaleY(1); }
+  24% { transform: rotate(0deg) scaleY(1.008); }
+  32%, 52% { transform: rotate(-1.1deg) scaleY(1.005); }
+  62% { transform: rotate(-0.3deg) scaleY(1.01); }
+  70%, 86% { transform: rotate(0.2deg) scaleY(1); }
+  100% { transform: rotate(0.5deg) scaleY(1); }
+}
+
+.rig-head {
+  transform-origin: 452px 366px;
+  animation: headObserve 9s ease-in-out infinite;
+}
+
+@keyframes headObserve {
+  0%, 13% { transform: rotate(1.6deg) translateY(0px); }
+  19%, 26% { transform: rotate(-7deg) translateY(-1.5px); }   /* Distinct wonder-filled glance up at sky */
+  32%, 52% { transform: rotate(-0.6deg) translateY(2.5px); }  /* Tracks eyepiece cleanly with eye-relief gap */
+  70%, 86% { transform: rotate(0.7deg) translateY(1.2px); }
+  100% { transform: rotate(1.6deg) translateY(0px); }
+}
+
+.rig-arm-front {
+  transform-origin: 442px 394px;
+  animation: armAdjust 9s ease-in-out infinite;
+}
+
+@keyframes armAdjust {
+  0%, 14% { transform: rotate(0.8deg); }
+  32%, 52% { transform: rotate(-3.1deg); }
+  70%, 86% { transform: rotate(-1.1deg); }
+  100% { transform: rotate(0.8deg); }
+}
+
+.rig-arm-back {
+  transform-origin: 450px 398px;
+  animation: armBackAdjust 9s ease-in-out infinite;
+}
+
+@keyframes armBackAdjust {
+  0%, 14% { transform: rotate(0deg); }
+  32%, 52% { transform: rotate(-2deg); }
+  70%, 86% { transform: rotate(-0.7deg); }
+  100% { transform: rotate(0deg); }
+}
+
+.rig-coat-hem {
+  transform-origin: 426px 452px;
+  animation: breezeCoat 3.6s ease-in-out infinite;
+}
+
+@keyframes breezeCoat {
+  0%, 100% { transform: rotate(0deg); }
+  50% { transform: rotate(3.4deg); }
+}
+
+.grass-sway-a {
+  transform-origin: 582px 595px;
+  animation: grassSway 3.1s ease-in-out infinite;
+}
+
+.grass-sway-b {
+  transform-origin: 886px 575px;
+  animation: grassSway 3.7s ease-in-out infinite reverse;
+}
+
+@keyframes grassSway {
+  0%, 100% { transform: skewX(0deg); }
+  50% { transform: skewX(-8deg); }
+}
+
+.star-pulse-a {
+  animation: gentleStarPulse 2.3s ease-in-out infinite;
+}
+.star-pulse-b {
+  animation: gentleStarPulse 2.9s ease-in-out infinite 0.9s;
+}
+
+@keyframes gentleStarPulse {
+  0%, 100% { opacity: 0.92; }
+  50% { opacity: 0.42; }
+}
+
+/* Scroll Indicator */
+.stellar-scroll-hint {
+  position: absolute;
+  bottom: 26px;
+  left: clamp(20px, 5vw, 68px);
+  z-index: 4;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 10.5px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: rgba(148, 163, 184, 0.65);
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+.stellar-scroll-line {
+  width: 28px;
+  height: 1px;
+  background: rgba(148, 163, 184, 0.42);
+}
+
+/* Scroll-triggered Observation -> Exploration Journey Stage */
+.observation-journey {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+}
+
+.journey-stage {
+  position: relative;
+  width: 100%;
+  height: 100vh;
+  min-height: 620px;
+  overflow: hidden;
+}
+
+.journey-hero-layer {
+  position: absolute;
+  inset: 0;
+  min-height: 100%;
+  z-index: 2;
+}
+
+/* Unmasked Telescope Lens Portal & Celestial Beacon */
+.lens-portal-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.lens-anchor {
+  position: absolute;
+  left: 68%;
+  top: 50%;
+  width: 0;
+  height: 0;
+  will-change: transform;
+}
+
+.lens-star-core {
+  position: absolute;
+  left: -14px;
+  top: -14px;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    #ffffff 0%,
+    rgba(224, 242, 254, 0.95) 28%,
+    rgba(147, 197, 253, 0.45) 62%,
+    rgba(99, 102, 241, 0) 100%
+  );
+  box-shadow: 0 0 36px 8px rgba(191, 219, 254, 0.52);
+  will-change: transform, opacity;
+}
+
+.lens-bloom {
+  position: absolute;
+  left: -110px;
+  top: -110px;
+  width: 220px;
+  height: 220px;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgba(226, 238, 255, 0.46) 0%,
+    rgba(125, 168, 240, 0.22) 34%,
+    rgba(76, 56, 138, 0.08) 64%,
+    rgba(2, 3, 8, 0) 100%
+  );
+  will-change: transform, opacity;
+}
+
+.lens-iris-ring {
+  position: absolute;
+  left: -68px;
+  top: -68px;
+  width: 136px;
+  height: 136px;
+  border-radius: 50%;
+  border: 1.4px solid rgba(219, 234, 254, 0.72);
+  box-shadow:
+    0 0 42px rgba(147, 197, 253, 0.42),
+    inset 0 0 32px rgba(147, 197, 253, 0.22);
+  will-change: transform, opacity;
+}
+
+.lens-spike {
+  position: absolute;
+  background: linear-gradient(90deg, transparent 0%, rgba(226, 240, 255, 0.9) 50%, transparent 100%);
+  will-change: transform, opacity;
+}
+
+.lens-spike-h {
+  left: -130px;
+  top: -0.75px;
+  width: 260px;
+  height: 1.5px;
+}
+
+.lens-spike-v {
+  left: -0.75px;
+  top: -110px;
+  width: 1.5px;
+  height: 220px;
+  background: linear-gradient(180deg, transparent 0%, rgba(226, 240, 255, 0.85) 50%, transparent 100%);
+}
+
+.journey-space-veil {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  background: radial-gradient(circle at 50% 50%, rgba(2, 3, 8, 0.05) 0%, #020308 82%);
+  opacity: 0;
+}
+
+/* Exploration Layer — Revealed cleanly inside the same continuous starfield */
+.journey-explore {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.explore-orbit-art {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+
+.explore-orbit-art svg {
+  width: min(1160px, 96vw);
+  height: auto;
+  opacity: 0.9;
+}
+
+.journey-explore-inner {
+  width: 100%;
+  padding-top: 72px;
+  padding-bottom: 48px;
+}
+
+.journey-pillar {
+  will-change: transform, opacity;
+}
+
+/* Quiet Editorial Explore & About Sections */
+.stellar-section {
+  position: relative;
+  z-index: 2;
+  padding: 96px clamp(20px, 5vw, 68px);
+  max-width: 1220px;
+  margin: 0 auto;
+}
+
+.stellar-section-eyebrow {
+  font-size: 11px;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: rgba(148, 182, 240, 0.78);
+  margin-bottom: 14px;
+}
+
+.stellar-section-title {
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-size: clamp(30px, 3.6vw, 44px);
+  font-weight: 400;
+  line-height: 1.2;
+  color: #f8fafc;
+  max-width: 680px;
+}
+
+.stellar-pillars {
+  margin-top: 52px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 44px;
+  border-top: 1px solid rgba(203, 213, 225, 0.12);
+  padding-top: 38px;
+}
+
+.stellar-pillar-num {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  letter-spacing: 0.16em;
+  color: rgba(148, 182, 240, 0.65);
+  margin-bottom: 12px;
+}
+
+.stellar-pillar-title {
+  font-family: 'Sora', sans-serif;
+  font-size: 16px;
+  font-weight: 500;
+  color: #f1f5f9;
+  margin-bottom: 10px;
+}
+
+.stellar-pillar-desc {
+  font-size: 13.5px;
+  font-weight: 300;
+  line-height: 1.75;
+  color: rgba(203, 213, 225, 0.7);
+}
+
+.stellar-about-band {
+  border-top: 1px solid rgba(203, 213, 225, 0.1);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 54px;
+  align-items: start;
+}
+
+.stellar-footer {
+  position: relative;
+  z-index: 2;
+  border-top: 1px solid rgba(203, 213, 225, 0.1);
+  padding: 36px clamp(20px, 5vw, 68px);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+  font-size: 12px;
+  color: rgba(148, 163, 184, 0.65);
+}
+
+/* ============================================================================
+   Dedicated Email Authentication Screen
+   ============================================================================ */
+
+.auth-viewport {
+  position: relative;
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 88px 20px 48px;
+  background: #020308;
+  overflow: hidden;
+}
+
+.auth-back-btn {
+  position: fixed;
+  top: 26px;
+  left: clamp(20px, 5vw, 56px);
+  z-index: 30;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: none;
+  border: none;
+  color: rgba(203, 213, 225, 0.72);
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: color 0.25s ease;
+}
+
+.auth-back-btn:hover {
+  color: #ffffff;
+}
+
+.auth-card {
+  position: relative;
+  z-index: 10;
+  width: 100%;
+  max-width: 440px;
+  padding: 46px 38px 40px;
+  background: rgba(7, 10, 22, 0.72);
+  backdrop-filter: blur(22px) saturate(125%);
+  border: 1px solid rgba(203, 213, 225, 0.16);
+  border-radius: 6px;
+  box-shadow:
+    0 32px 80px -24px rgba(0, 0, 0, 0.9),
+    0 0 60px -22px rgba(99, 102, 241, 0.22);
+  text-align: center;
+}
+
+.auth-card-brand {
+  font-family: 'Sora', sans-serif;
+  font-size: 20px;
+  font-weight: 500;
+  letter-spacing: 0.3em;
+  color: #ffffff;
+  margin-top: 14px;
+}
+
+.auth-card-tagline {
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-style: italic;
+  font-size: 18px;
+  color: rgba(203, 213, 225, 0.8);
+  margin-top: 6px;
+  margin-bottom: 30px;
+}
+
+.auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  text-align: left;
+}
+
+.auth-label {
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(148, 163, 184, 0.86);
+}
+
+.auth-input {
+  width: 100%;
+  padding: 13px 14px;
+  background: rgba(2, 4, 12, 0.72);
+  border: 1px solid rgba(203, 213, 225, 0.22);
+  border-radius: 3px;
+  color: #f8fafc;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 14px;
+  outline: none;
+  transition: border-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+.auth-input:focus {
+  border-color: rgba(191, 219, 254, 0.72);
+  box-shadow: 0 0 0 3px rgba(147, 197, 253, 0.12);
+}
+
+.auth-otp-input {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 22px;
+  letter-spacing: 0.42em;
+  text-align: center;
+  padding-left: 22px;
+}
+
+.auth-feedback {
+  padding: 10px 12px;
+  border-radius: 3px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  text-align: left;
+}
+
+.auth-error {
+  background: rgba(185, 28, 28, 0.14);
+  border: 1px solid rgba(248, 113, 113, 0.36);
+  color: #fecaca;
+}
+
+.auth-success {
+  background: rgba(30, 64, 175, 0.16);
+  border: 1px solid rgba(147, 197, 253, 0.32);
+  color: #dbeafe;
+}
+
+.auth-links {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 8px;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.auth-link-btn {
+  background: none;
+  border: none;
+  color: rgba(191, 219, 254, 0.8);
+  font-size: 12px;
+  cursor: pointer;
+  padding: 2px 0;
+  transition: color 0.2s ease;
+}
+
+.auth-link-btn:hover:not(:disabled) {
+  color: #ffffff;
+}
+
+.auth-link-btn:disabled {
+  color: rgba(148, 163, 184, 0.45);
+  cursor: not-allowed;
+}
+
+/* ============================================================================
+   Responsive Breakpoints
+   ============================================================================ */
+
+@media (max-width: 980px) {
+  .stellar-hero {
+    padding-top: 104px;
+    padding-bottom: 0;
+    align-items: flex-start;
+  }
+
+  .stellar-hero-inner {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+
+  .stellar-hero-copy {
+    padding-bottom: 18px;
+    max-width: 100%;
+  }
+
+  .journey-stage {
+    height: 100vh;
+    min-height: 600px;
+  }
+
+  .stellar-hero-visual {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    justify-content: flex-end;
+    align-items: flex-end;
+  }
+
+  .telescope-stage {
+    width: 100%;
+    height: 100%;
+    max-width: none;
+  }
+
+  .telescope-svg {
+    max-height: 78vh;
+  }
+
+  .stellar-hero-scrim {
+    background: linear-gradient(180deg, rgba(2, 3, 8, 0.72) 0%, rgba(2, 3, 8, 0.24) 38%, transparent 62%);
+  }
+
+  .stellar-scroll-hint {
+    display: none;
+  }
+
+  .journey-explore-inner {
+    padding-top: 76px;
+    padding-bottom: 24px;
+  }
+
+  .stellar-section-title {
+    font-size: clamp(24px, 5vw, 34px);
+  }
+
+  .stellar-pillars {
+    margin-top: 26px;
+    padding-top: 22px;
+    grid-template-columns: 1fr;
+    gap: 18px;
+  }
+
+  .stellar-pillar-desc {
+    font-size: 12.5px;
+    line-height: 1.55;
+  }
+
+  .stellar-about-band {
+    grid-template-columns: 1fr;
+    gap: 32px;
+  }
+}
+
+@media (max-width: 600px) {
+  .stellar-nav-link {
+    display: none;
+  }
+  .auth-card {
+    padding: 36px 24px 32px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .journey-stage {
+    height: auto;
+    min-height: 0;
+    overflow: visible;
+  }
+
+  .journey-hero-layer {
+    position: relative;
+    inset: auto;
+    min-height: 100vh;
+  }
+
+  .lens-portal-layer,
+  .journey-space-veil {
+    display: none;
+  }
+
+  .journey-explore {
+    position: relative;
+    inset: auto;
+    opacity: 1 !important;
+    pointer-events: auto !important;
+  }
+
+  .hero-reveal,
+  .view-fade,
+  .rig-telescope,
+  .rig-torso,
+  .rig-head,
+  .rig-arm-front,
+  .rig-arm-back,
+  .rig-scarf,
+  .rig-coat-hem,
+  .rig-hair-breeze,
+  .grass-sway-a,
+  .grass-sway-b,
+  .star-pulse-a,
+  .star-pulse-b {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}

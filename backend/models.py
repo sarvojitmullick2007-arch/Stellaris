@@ -178,3 +178,32 @@ class AppSettings(Base):
     refresh_interval_sec = Column(Integer, nullable=False, default=10)
     cpcb_city = Column(String(120), nullable=False, default="Bengaluru")
     updated_at = Column(DateTime(timezone=True), nullable=False, default=utc_now)
+
+
+class EmailOtpCode(Base):
+    """Hashed one-time verification codes for simple email-based authentication."""
+
+    __tablename__ = "email_otp_codes"
+
+    id = Column(Integer, primary_key=True, index=True)
+    email = Column(String(255), nullable=False, index=True)
+    code_hash = Column(String(128), nullable=False)
+    salt = Column(String(64), nullable=False)
+    attempts = Column(Integer, nullable=False, default=0)
+    consumed = Column(Boolean, nullable=False, default=False)
+    expires_at = Column(DateTime(timezone=True), nullable=False)
+    created_at = Column(DateTime(timezone=True), nullable=False, default=utc_now, index=True)
+
+
+class AuthSession(Base):
+    """Persistent authenticated user sessions issued after email verification."""
+
+    __tablename__ = "auth_sessions"
+
+    id = Column(Integer, primary_key=True, index=True)
+    email = Column(String(255), nullable=False, index=True)
+    token_jti = Column(String(64), unique=True, nullable=False, index=True)
+    provider = Column(String(32), nullable=False, default="local_otp")
+    revoked = Column(Boolean, nullable=False, default=False)
+    expires_at = Column(DateTime(timezone=True), nullable=False)
+    created_at = Column(DateTime(timezone=True), nullable=False, default=utc_now)

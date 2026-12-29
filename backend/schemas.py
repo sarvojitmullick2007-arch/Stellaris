@@ -215,3 +215,28 @@ class AppSettingsUpdate(BaseModel):
     theme: Optional[str] = Field(default=None, pattern=r"^(dark|twilight)$")
     refresh_interval_sec: Optional[int] = Field(default=None, ge=2, le=300)
     cpcb_city: Optional[str] = Field(default=None, min_length=2, max_length=120)
+
+
+# --- Email Authentication ---
+class AuthEmailRequest(BaseModel):
+    email: str = Field(..., min_length=5, max_length=255)
+
+    @field_validator("email")
+    @classmethod
+    def validate_email_addr(cls, v: str) -> str:
+        import re
+
+        cleaned = v.strip().lower()
+        if not re.match(r"^[^@\s]+@[^@\s]+\.[^@\s]+$", cleaned):
+            raise ValueError("Please enter a valid email address.")
+        return cleaned
+
+
+class AuthVerifyRequest(AuthEmailRequest):
+    code: str = Field(..., min_length=4, max_length=12, pattern=r"^\d{4,12}$")
+
+
+class AuthUserOut(BaseModel):
+    email: str
+    provider: str
+    session_expires_at: str

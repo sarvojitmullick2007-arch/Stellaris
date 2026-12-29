@@ -1,9 +1,13 @@
 import React, { useState } from 'react';
 import { AppProvider, useApp } from './context/AppContext';
+import './landing.css';
 import StarfieldBg from './components/StarfieldBg';
 import Sidebar from './components/Sidebar';
 import Topbar from './components/Topbar';
 import ToastContainer from './components/ToastContainer';
+
+import LandingPage from './pages/LandingPage';
+import AuthScreen from './pages/AuthScreen';
 
 import Overview from './pages/Overview';
 import LiveMonitoring from './pages/LiveMonitoring';
@@ -18,9 +22,51 @@ import Settings from './pages/Settings';
 import About from './pages/About';
 
 function Shell() {
-  const { activePage } = useApp();
+  const { view, setView, authChecked, handleAuthenticated, activePage } = useApp();
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+
+  if (!authChecked) {
+    return (
+      <div
+        style={{
+          minHeight: '100vh',
+          background: '#020308',
+          display: 'grid',
+          placeItems: 'center',
+          color: 'rgba(203, 213, 225, 0.72)',
+          fontFamily: "'Sora', sans-serif",
+          letterSpacing: '0.28em',
+          fontSize: 13,
+        }}
+      >
+        STELLARIS
+      </div>
+    );
+  }
+
+  if (view === 'landing') {
+    return (
+      <LandingPage
+        onGetStarted={() => {
+          setView('auth');
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }}
+      />
+    );
+  }
+
+  if (view === 'auth') {
+    return (
+      <AuthScreen
+        onBack={() => {
+          setView('landing');
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }}
+        onAuthenticated={handleAuthenticated}
+      />
+    );
+  }
 
   const renderPage = () => {
     switch (activePage) {
@@ -52,7 +98,7 @@ function Shell() {
   };
 
   return (
-    <div className="app-shell">
+    <div className="app-shell view-fade">
       <div className="nebula-layer" aria-hidden="true" />
       <StarfieldBg />
       <Sidebar

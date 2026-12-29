@@ -34,6 +34,21 @@ class Settings(BaseSettings):
     cpcb_resource_id: str = "3b01bcb8-0b14-4abf-b6f2-c1bfd384ba69"
     cpcb_default_city: str = "Bengaluru"
 
+    # Authentication (optional Supabase Auth or SMTP email delivery)
+    stellaris_jwt_secret: str = "stellaris-local-dev-secret-change-in-production-32b"
+    stellaris_otp_expiry_minutes: int = 10
+    stellaris_session_days: int = 7
+
+    supabase_url: str = ""
+    supabase_anon_key: str = ""
+
+    smtp_host: str = ""
+    smtp_port: int = 587
+    smtp_username: str = ""
+    smtp_password: str = ""
+    smtp_from_email: str = "no-reply@stellaris.local"
+    smtp_use_tls: bool = True
+
     stellaris_cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173,http://localhost:8000"
 
     model_config = SettingsConfigDict(

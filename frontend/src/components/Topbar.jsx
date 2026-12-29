@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Bell, Clock, MapPin, Menu, Settings as SettingsIcon, Wifi } from 'lucide-react';
+import { Bell, Clock, LogOut, MapPin, Menu, Settings as SettingsIcon, Wifi } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { NAV_ITEMS } from './Sidebar';
 
@@ -12,6 +12,8 @@ export default function Topbar({ onOpenMobileMenu }) {
     wsStatus,
     notifications,
     clearNotifications,
+    authUser,
+    handleSignOut,
   } = useApp();
 
   const [nowStr, setNowStr] = useState('');
@@ -178,6 +180,15 @@ export default function Topbar({ onOpenMobileMenu }) {
           aria-label="Settings"
         >
           <SettingsIcon size={15} />
+        </button>
+
+        <button
+          className="btn btn-icon"
+          onClick={handleSignOut}
+          title={authUser?.email ? `Sign out (${authUser.email})` : 'Sign out'}
+          aria-label="Sign out"
+        >
+          <LogOut size={15} />
         </button>
       </div>
     </header>

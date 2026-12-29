@@ -13,6 +13,7 @@ from backend.database import init_db
 from backend.routes import (
     air_quality,
     astronomy,
+    auth,
     devices,
     observations,
     reports,
@@ -51,6 +52,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+app.include_router(auth.router)
 app.include_router(sensors.router)
 app.include_router(air_quality.router)
 app.include_router(sky_analysis.router)

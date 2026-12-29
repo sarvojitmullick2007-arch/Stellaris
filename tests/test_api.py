@@ -230,3 +230,47 @@ def test_history_and_reports_csv_pdf(client):
     # Cleanup test device
     del_resp = client.delete("/api/devices/ESP32-TEST-01")
     assert del_resp.status_code == 204
+
+
+def test_email_otp_auth_flow(client):
+    # Unauthenticated /me returns 401
+    unauth = client.get("/api/auth/me")
+    assert unauth.status_code == 401
+
+    # Invalid email rejected
+    bad_email = client.post("/api/auth/request-otp", json={"email": "not-an-email"})
+    assert bad_email.status_code == 422
+
+    # Valid email generates local preview OTP when SMTP/Supabase are unset
+    req = client.post("/api/auth/request-otp", json={"email": "Observer@Stellaris.Test"})
+    assert req.status_code == 200
+    body = req.json()
+    assert body["delivery_mode"] == "local_preview"
+    assert body["email"] == "observer@stellaris.test"
+    code = body["preview_code"]
+    assert len(code) == 6 and code.isdigit()
+
+    # Immediate resend hits cooldown
+    resend = client.post("/api/auth/request-otp", json={"email": "observer@stellaris.test"})
+    assert resend.status_code == 429
+
+    # Incorrect code rejected
+    wrong = client.post("/api/auth/verify-otp", json={"email": "observer@stellaris.test", "code": "000000" if code != "000000" else "111111"})
+    assert wrong.status_code == 400
+
+    # Correct code authenticates and creates session
+    ok = client.post("/api/auth/verify-otp", json={"email": "observer@stellaris.test", "code": code})
+    assert ok.status_code == 200
+    token = ok.json()["token"]
+    assert ok.json()["user"]["email"] == "observer@stellaris.test"
+
+    me = client.get("/api/auth/me", headers={"Authorization": f"Bearer {token}"})
+    assert me.status_code == 200
+    assert me.json()["authenticated"] is True
+
+    # Logout revokes session
+    out = client.post("/api/auth/logout", headers={"Authorization": f"Bearer {token}"})
+    assert out.status_code == 200
+
+    after = client.get("/api/auth/me", headers={"Authorization": f"Bearer {token}"})
+    assert after.status_code == 401

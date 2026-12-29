@@ -1,9 +1,13 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
-import { api, createLiveSocket } from '../api/client';
+import { api, createLiveSocket, setStoredToken } from '../api/client';
 
 const AppContext = createContext(null);
 
 export function AppProvider({ children }) {
+  const [view, setView] = useState('landing'); // 'landing' | 'auth' | 'dashboard'
+  const [authUser, setAuthUser] = useState(null);
+  const [authChecked, setAuthChecked] = useState(false);
+
   const [activePage, setActivePage] = useState('overview');
   const [settings, setSettings] = useState(null);
   const [wsStatus, setWsStatus] = useState('connecting');
@@ -28,6 +32,50 @@ export function AppProvider({ children }) {
     setToasts((prev) => prev.filter((t) => t.id !== id));
   }, []);
 
+  // Restore authenticated session on boot
+  useEffect(() => {
+    let active = true;
+    api.getMe()
+      .then((res) => {
+        if (!active) return;
+        if (res?.authenticated && res.user) {
+          setAuthUser(res.user);
+          setView('dashboard');
+        }
+      })
+      .catch(() => {
+        if (!active) return;
+        setAuthUser(null);
+        setStoredToken('');
+      })
+      .finally(() => {
+        if (active) setAuthChecked(true);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const handleAuthenticated = useCallback((token, user) => {
+    setStoredToken(token);
+    setAuthUser(user);
+    setActivePage('overview');
+    setView('dashboard');
+    notify(`Welcome to STELLARIS, ${user.email}.`, 'success');
+  }, [notify]);
+
+  const handleSignOut = useCallback(async () => {
+    try {
+      await api.logout();
+    } catch {
+      // clear locally regardless
+    }
+    setStoredToken('');
+    setAuthUser(null);
+    setView('landing');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, []);
+
   const loadSettings = useCallback(async () => {
     try {
       const data = await api.getSettings();
@@ -47,13 +95,15 @@ export function AppProvider({ children }) {
   }, []);
 
   useEffect(() => {
+    if (view !== 'dashboard') return undefined;
     loadSettings();
     refreshConnectionBadge();
     const timer = setInterval(refreshConnectionBadge, 15000);
     return () => clearInterval(timer);
-  }, [loadSettings, refreshConnectionBadge]);
+  }, [view, loadSettings, refreshConnectionBadge]);
 
   useEffect(() => {
+    if (view !== 'dashboard') return undefined;
     const cleanup = createLiveSocket(
       (msg) => {
         if (msg?.event === 'sensor_reading') {
@@ -66,7 +116,7 @@ export function AppProvider({ children }) {
       (status) => setWsStatus(status)
     );
     return cleanup;
-  }, []);
+  }, [view]);
 
   const formatTimestamp = useCallback(
     (iso) => {
@@ -96,6 +146,12 @@ export function AppProvider({ children }) {
   return (
     <AppContext.Provider
       value={{
+        view,
+        setView,
+        authUser,
+        authChecked,
+        handleAuthenticated,
+        handleSignOut,
         activePage,
         setActivePage,
         settings,
