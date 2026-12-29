@@ -53,7 +53,7 @@ export default function Settings() {
         date_format: form.date_format,
         time_format: form.time_format,
         lux_unit: form.lux_unit,
-        theme: 'light',
+        theme: form.theme || 'dark',
         refresh_interval_sec: Number(form.refresh_interval_sec),
         cpcb_city: form.cpcb_city,
       });

@@ -107,7 +107,7 @@ class CPCBDataGovProvider(AirQualityProvider):
                 resp.raise_for_status()
                 data = resp.json()
         except Exception as exc:
-            logger.warning("CPCB data.gov.in fetch failed: %s", exc)
+            logger.warning("CPCB data.gov.in fetch failed (%s)", type(exc).__name__)
             return None
 
         records = data.get("records") or []

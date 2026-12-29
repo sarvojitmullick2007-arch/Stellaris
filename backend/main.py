@@ -3,7 +3,7 @@
 from contextlib import asynccontextmanager
 import logging
 from pathlib import Path
-from fastapi import FastAPI, WebSocket, WebSocketDisconnect
+from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
@@ -105,7 +105,7 @@ if FRONTEND_DIST.exists() and (FRONTEND_DIST / "index.html").exists():
     @app.get("/{full_path:path}", include_in_schema=False)
     def serve_spa(full_path: str):
         if full_path.startswith(("api/", "ws/", "docs", "openapi.json", "redoc")):
-            return {"detail": "Not found"}
+            raise HTTPException(status_code=404, detail="Not found")
         candidate = FRONTEND_DIST / Path(full_path)
         if full_path and candidate.exists() and candidate.is_file():
             return FileResponse(str(candidate))
