@@ -26,6 +26,7 @@ function AboutHeroIllustration() {
   return (
     <svg viewBox="0 0 360 240" style={{ width: '100%', maxWidth: 340, display: 'block', margin: '0 auto' }} aria-hidden="true">
       <defs>
+        <clipPath id="aboutEarthClip"><circle cx="185" cy="120" r="70" /></clipPath>
         <radialGradient id="aboutPlanet" cx="35%" cy="32%" r="70%">
           <stop offset="0%" stopColor="#93c5fd" />
           <stop offset="48%" stopColor="#2563eb" />
@@ -43,8 +44,9 @@ function AboutHeroIllustration() {
         <circle cx="185" cy="25" r="3.5" fill="#38bdf8" />
       </g>
       <ellipse cx="185" cy="120" rx="124" ry="38" transform="rotate(-18 185 120)" fill="none" stroke="rgba(167, 139, 250, 0.34)" strokeWidth="1.2" />
-      <circle cx="185" cy="120" r="46" fill="url(#aboutPlanet)" />
-      <path d="M 142 108 Q 185 100 228 112" fill="none" stroke="rgba(186,230,253,0.28)" strokeWidth="2.5" />
+      <circle cx="185" cy="120" r="72" fill="#75cfff" fillOpacity="0.2" />
+      <image href="/earth-blue-marble.jpg" x="115" y="50" width="140" height="140" preserveAspectRatio="xMidYMid slice" clipPath="url(#aboutEarthClip)" />
+      <circle cx="185" cy="120" r="70" fill="none" stroke="#a5dfff" strokeOpacity="0.4" strokeWidth="0.8" />
       <circle cx="88" cy="152" r="12" fill="#cbd5e1" stroke="rgba(125,211,252,0.45)" strokeWidth="1" />
       {[[54, 52], [96, 36], [308, 48], [326, 166], [280, 198], [62, 194]].map(([x, y], i) => (
         <circle key={i} cx={x} cy={y} r={i % 2 === 0 ? 2 : 1.4} fill="#e0f2fe" fillOpacity="0.72" />
