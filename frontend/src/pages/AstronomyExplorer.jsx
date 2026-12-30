@@ -4,7 +4,7 @@ import { api } from '../api/client';
 import { useApp } from '../context/AppContext';
 import './AstronomyExplorer.css';
 import MoonPhaseSvg from '../components/MoonPhaseSvg';
-import { InteractiveLineChart } from '../components/Charts';
+import AltitudeEphemerisChart from '../components/AltitudeEphemerisChart';
 
 const OBJECTS = ['Sun', 'Moon', 'Mercury', 'Venus', 'Mars', 'Jupiter', 'Saturn', 'Uranus', 'Neptune'];
 
@@ -588,29 +588,12 @@ export default function AstronomyExplorer() {
               })}
             </div>
 
-            <div className="card">
-              <div className="card-header">
-                <div>
-                  <div className="card-title">24-Hour Altitude Ephemeris — {sel.name}, Moon &amp; Sun</div>
-                  <div className="card-subtitle">Calculated topocentric altitude ({data.timezone})</div>
-                </div>
-                <span className={`badge ${data.is_astronomical_night ? 'badge-violet' : 'badge-info'}`}>
-                  {data.is_astronomical_night ? 'Astronomical Night Active' : 'Twilight / Daylight'}
-                </span>
-              </div>
-              <InteractiveLineChart
-                data={data.altitude_timeline}
-                xKey="hour_label"
-                zeroLine
-                unit="°"
-                height={250}
-                series={[
-                  { key: 'target_altitude_deg', label: `${sel.name} Alt`, color: '#38bdf8' },
-                  { key: 'moon_altitude_deg', label: 'Moon Alt', color: '#a78bfa' },
-                  { key: 'sun_altitude_deg', label: 'Sun Alt', color: '#fbbf24' },
-                ]}
-              />
-            </div>
+            <AltitudeEphemerisChart
+              data={data.altitude_timeline}
+              targetName={sel.name}
+              timezone={data.timezone}
+              isAstronomicalNight={data.is_astronomical_night}
+            />
           </section>
         </>
       )}

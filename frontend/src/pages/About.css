@@ -1,0 +1,192 @@
+.about-page {
+  max-width: 860px;
+  margin: 0 auto;
+  padding: 24px 8px 48px;
+  display: flex;
+  flex-direction: column;
+}
+
+/* 1. Intro / Hero */
+.about-hero {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(180px, 0.65fr);
+  align-items: center;
+  gap: 32px;
+  padding: 28px 0 42px;
+  border-bottom: 1px solid rgba(148, 178, 224, 0.12);
+}
+
+.about-eyebrow {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: rgba(131, 197, 229, 0.78);
+  margin-bottom: 12px;
+}
+
+.about-title {
+  font-family: var(--display);
+  font-size: clamp(30px, 3.6vw, 42px);
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  line-height: 1.12;
+  color: #f4f6fa;
+}
+
+.about-tagline {
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-style: italic;
+  font-size: 20px;
+  color: rgba(196, 214, 242, 0.82);
+  margin-top: 6px;
+}
+
+.about-lead {
+  margin-top: 18px;
+  font-size: 14.5px;
+  line-height: 1.78;
+  color: rgba(203, 213, 225, 0.82);
+  max-width: 560px;
+}
+
+.about-orbit {
+  width: 100%;
+  max-width: 210px;
+  margin-left: auto;
+  display: block;
+}
+
+.about-orbit-ring {
+  transform-origin: 100px 100px;
+  animation: aboutOrbitSpin 52s linear infinite;
+}
+
+@keyframes aboutOrbitSpin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.app-shell[data-paused="true"] .about-orbit-ring {
+  animation-play-state: paused;
+}
+
+/* Shared Editorial Band */
+.about-band {
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr);
+  gap: 28px;
+  padding: 36px 0;
+  border-bottom: 1px solid rgba(148, 178, 224, 0.1);
+}
+
+.about-band:last-child {
+  border-bottom: none;
+  padding-bottom: 8px;
+}
+
+.about-band-label {
+  font-family: var(--display);
+  font-size: 15px;
+  font-weight: 500;
+  color: #f1f5f9;
+  letter-spacing: -0.01em;
+}
+
+.about-band-copy {
+  font-size: 14px;
+  line-height: 1.8;
+  color: rgba(203, 213, 225, 0.78);
+  max-width: 580px;
+}
+
+/* 3. How It Works — Clean Three-Step List */
+.about-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.about-step {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr);
+  gap: 14px;
+  align-items: baseline;
+}
+
+.about-step-num {
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  color: rgba(131, 197, 229, 0.76);
+}
+
+.about-step-title {
+  font-family: var(--display);
+  font-size: 14.5px;
+  font-weight: 500;
+  color: #f1f5f9;
+  margin-bottom: 3px;
+}
+
+.about-step-desc {
+  font-size: 13.5px;
+  line-height: 1.65;
+  color: rgba(186, 199, 218, 0.74);
+}
+
+/* 4. Core Technology — Quiet Two-Column List */
+.about-tech-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px 32px;
+}
+
+.about-tech-item {
+  padding-left: 14px;
+  border-left: 1px solid rgba(131, 197, 229, 0.3);
+}
+
+.about-tech-name {
+  font-family: var(--display);
+  font-size: 14px;
+  font-weight: 500;
+  color: #e2ecf8;
+  margin-bottom: 3px;
+}
+
+.about-tech-desc {
+  font-size: 13px;
+  line-height: 1.6;
+  color: rgba(186, 199, 218, 0.72);
+}
+
+@media (max-width: 720px) {
+  .about-hero {
+    grid-template-columns: 1fr;
+    gap: 20px;
+    padding-top: 12px;
+  }
+
+  .about-orbit {
+    display: none;
+  }
+
+  .about-band {
+    grid-template-columns: 1fr;
+    gap: 12px;
+    padding: 28px 0;
+  }
+
+  .about-tech-grid {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .about-orbit-ring {
+    animation: none;
+  }
+}
