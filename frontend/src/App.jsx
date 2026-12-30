@@ -2,6 +2,7 @@ import React, { useEffect, useState, useSyncExternalStore } from 'react';
 import { AppProvider, useApp } from './context/AppContext';
 import './landing.css';
 import StarfieldBg from './components/StarfieldBg';
+import StarCursor from './components/StarCursor';
 import CommandPalette from './components/CommandPalette';
 import Sidebar from './components/Sidebar';
 import Topbar from './components/Topbar';
@@ -163,6 +164,7 @@ function Shell() {
 export default function App() {
   return (
     <AppProvider>
+      <StarCursor />
       <Shell />
     </AppProvider>
   );

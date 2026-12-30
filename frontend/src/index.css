@@ -84,6 +84,113 @@ body {
   font: 14px/1.5 Inter, 'Segoe UI', sans-serif;
   -webkit-font-smoothing: antialiased;
 }
+
+/* Global celestial star cursor (keeps native I-beam cursor while typing in text fields) */
+@media (pointer: fine) {
+  body.has-star-cursor,
+  body.has-star-cursor * {
+    cursor: none !important;
+  }
+
+  body.has-star-cursor input:not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="color"]):not([type="image"]),
+  body.has-star-cursor textarea,
+  body.has-star-cursor [contenteditable="true"],
+  body.has-star-cursor [contenteditable=""],
+  body.has-star-cursor [role="textbox"] {
+    cursor: text !important;
+  }
+}
+
+.star-cursor-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 99999;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.star-cursor-trail {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+}
+
+.star-cursor {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  opacity: 0;
+  will-change: transform, opacity;
+  transition: opacity 0.14s ease;
+  pointer-events: none;
+}
+
+.star-cursor.is-visible {
+  opacity: 1;
+}
+
+.star-cursor.is-disabled {
+  opacity: 0.36;
+}
+
+.star-cursor-halo {
+  position: absolute;
+  left: -16px;
+  top: -16px;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgba(224, 242, 254, 0.38) 0%,
+    rgba(147, 197, 253, 0.16) 44%,
+    rgba(147, 197, 253, 0) 74%
+  );
+  transform: scale(0.9);
+  transition: transform 0.22s var(--ease), opacity 0.22s ease;
+}
+
+.star-cursor-svg {
+  position: absolute;
+  left: -11px;
+  top: -11px;
+  width: 22px;
+  height: 22px;
+  filter: drop-shadow(0 0 6px rgba(191, 219, 254, 0.72));
+  transform: scale(1) rotate(0deg);
+  transition: transform 0.22s var(--ease), filter 0.22s ease;
+}
+
+.star-cursor.is-hover .star-cursor-svg {
+  transform: scale(1.28) rotate(22deg);
+  filter: drop-shadow(0 0 10px rgba(219, 234, 254, 0.95));
+}
+
+.star-cursor.is-hover .star-cursor-halo {
+  transform: scale(1.42);
+}
+
+.star-cursor.is-pressed .star-cursor-svg {
+  transform: scale(0.84) rotate(45deg);
+}
+
+@media (pointer: coarse) {
+  .star-cursor-layer {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .star-cursor-trail {
+    display: none;
+  }
+  .star-cursor-svg,
+  .star-cursor-halo {
+    transition: none;
+  }
+}
 .font-display, h1, h2, h3, .section-heading, .card-title { font-family: var(--display); font-weight: 600; }
 .mono, kbd { font-family: var(--mono); font-variant-numeric: tabular-nums; }
 .section-heading { font-size: 20px; }
