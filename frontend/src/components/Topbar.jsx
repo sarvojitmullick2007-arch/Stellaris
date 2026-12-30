@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Bell, ChevronDown, LogOut, MapPin, Menu, PanelLeftClose, PanelLeftOpen, Search, Settings } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { NAV_ITEMS, StationStatus } from './Sidebar';
+import DetectSite from './DetectSite';
 
 function SiteClock({ settings }) {
   const [now, setNow] = useState(() => new Date());
@@ -88,6 +89,7 @@ export default function Topbar({ mobile, collapsed, onToggle, onSearch }) {
         onClick={() => setActivePage('settings')}>
         <MapPin size={16} /><span>{location}</span><ChevronDown size={14} />
       </button>
+      <DetectSite />
       <SiteClock settings={settings} />
       <StationStatus />
       <div className="tools">

@@ -42,10 +42,10 @@ export default function AirQuality() {
   }, [loadAqi]);
 
   useEffect(() => {
-    if (settings?.cpcb_city && !manualForm.location) {
+    if (settings?.cpcb_city) {
       setManualForm((prev) => ({ ...prev, location: settings.cpcb_city }));
     }
-  }, [settings, manualForm.location]);
+  }, [settings?.cpcb_city]);
 
   const handleRefreshLive = async () => {
     setRefreshing(true);

@@ -30,7 +30,7 @@ const subscribe = (update) => {
 const preference = 'stellaris.sidebarCollapsed';
 
 function Shell() {
-  const { view, setView, authChecked, handleAuthenticated, activePage } = useApp();
+  const { view, setView, authChecked, handleAuthenticated, activePage, settings } = useApp();
   const isMobile = useSyncExternalStore(subscribe, () => mobile.matches);
   const [collapsed, setCollapsed] = useState(() => {
     const compact = window.matchMedia('(max-width: 1180px)').matches;
@@ -110,6 +110,7 @@ function Shell() {
     );
   }
 
+  const siteKey = settings && [settings.latitude, settings.longitude, settings.timezone, settings.location_name, settings.elevation_m].join('|');
   const renderPage = () => {
     switch (activePage) {
       case 'overview':
@@ -121,13 +122,13 @@ function Shell() {
       case 'aqi':
         return <AirQuality />;
       case 'astronomy':
-        return <AstronomyExplorer />;
+        return <AstronomyExplorer key={siteKey} />;
       case 'planner':
-        return <ObservationPlanner />;
+        return <ObservationPlanner key={siteKey} />;
       case 'history':
         return <HistoricalData />;
       case 'reports':
-        return <Reports />;
+        return <Reports key={siteKey} />;
       case 'devices':
         return <DeviceManagement />;
       case 'settings':
