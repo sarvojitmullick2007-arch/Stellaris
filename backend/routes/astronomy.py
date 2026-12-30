@@ -9,7 +9,7 @@ from backend.database import get_db
 from backend.models import AppSettings, AstronomyRecord
 from backend.schemas import AstronomyConditionsOut
 from backend.services.astronomy_service import SUPPORTED_OBJECTS, compute_astronomy_conditions
-from backend.utils.validators import ensure_utc
+from backend.utils.validators import ensure_utc, parse_timezone
 
 router = APIRouter(prefix="/api/astronomy", tags=["Astronomy"])
 
@@ -38,6 +38,12 @@ def get_astronomy_conditions(
     elev = elevation_m if elevation_m is not None else (cfg.elevation_m if cfg else 920.0)
     loc = location or (cfg.location_name if cfg else "Bengaluru, India")
     tz = timezone or (cfg.timezone if cfg else "Asia/Kolkata")
+
+    # Preserve the existing read-only fallback, reporting the effective zone.
+    try:
+        parse_timezone(tz)
+    except ValueError:
+        tz = "UTC"
 
     try:
         result = compute_astronomy_conditions(

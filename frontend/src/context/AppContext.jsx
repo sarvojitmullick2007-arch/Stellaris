@@ -111,15 +111,14 @@ export function AppProvider({ children }) {
         if (msg?.event === 'sensor_reading') {
           setLastSensorEvent(msg.data);
           if (msg.data && !msg.data.is_simulated) {
-            setLastReadingAt(msg.data.recorded_at);
-            setEspStatus(msg.data.sensor_status === 'error' ? 'error' : 'connected');
+            refreshConnectionBadge();
           }
         }
       },
       (status) => setWsStatus(status)
     );
     return cleanup;
-  }, [view]);
+  }, [view, refreshConnectionBadge]);
 
   const formatTimestamp = useCallback(
     (iso) => {

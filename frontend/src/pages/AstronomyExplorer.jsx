@@ -221,18 +221,19 @@ export default function AstronomyExplorer() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    if (settings && lat === '') {
+    if (settings) {
       setLat(String(settings.latitude));
       setLon(String(settings.longitude));
       setLocName(settings.location_name);
       setTz(settings.timezone);
     }
-  }, [settings, lat]);
+  }, [settings]);
 
   const fetchAstro = useCallback(
     async (saveRecord = false) => {
       setLoading(true);
       try {
+        if ((lat === '') !== (lon === '')) throw new Error('Enter both latitude and longitude.');
         const params = { target_object: target, save_record: saveRecord };
         if (lat !== '' && lon !== '') {
           params.latitude = Number(lat);
@@ -240,12 +241,14 @@ export default function AstronomyExplorer() {
         }
         if (locName) params.location = locName;
         if (tz) params.timezone = tz;
-        if (obsDateTime) params.observation_time = new Date(obsDateTime).toISOString();
+        if (obsDateTime) params.observation_time = obsDateTime;
 
         const res = await api.getAstronomyConditions(params);
+        if (tz && res.timezone !== tz) notify('Unknown timezone. Showing times in ' + res.timezone, 'warning');
         setData(res);
         if (saveRecord) notify(`Saved Skyfield snapshot for ${target}.`, 'success');
       } catch (err) {
+        setData(null);
         notify(err.message || 'Skyfield calculation failed', 'error');
       } finally {
         setLoading(false);
@@ -261,7 +264,7 @@ export default function AstronomyExplorer() {
   const fmtTime = (iso) => {
     if (!iso) return 'Does not occur';
     const d = new Date(iso);
-    return Number.isNaN(d.getTime()) ? iso : d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    return Number.isNaN(d.getTime()) ? iso : d.toLocaleTimeString([], { timeZone: data?.timezone || settings?.timezone, hour12: settings?.time_format === '12h', hour: '2-digit', minute: '2-digit' });
   };
 
   const sel = data?.selected_object;
@@ -331,7 +334,7 @@ export default function AstronomyExplorer() {
             <input id="astro-lon" className="input mono" type="number" step="0.0001" min="-180" max="180" value={lon} onChange={(e) => setLon(e.target.value)} />
           </div>
           <div className="field">
-            <label htmlFor="astro-dt">Epoch (blank uses current time)</label>
+            <label htmlFor="astro-dt">Epoch ({tz || settings?.timezone || 'site time'})</label>
             <input id="astro-dt" className="input" type="datetime-local" value={obsDateTime} onChange={(e) => setObsDateTime(e.target.value)} />
           </div>
           <div className="observer-actions">

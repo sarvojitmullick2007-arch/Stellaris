@@ -48,9 +48,9 @@ function PlannerHeroIllustration() {
 export default function ObservationPlanner() {
   const { settings, formatTimestamp, notify } = useApp();
   const [target, setTarget] = useState('Jupiter');
-  const [location, setLocation] = useState('');
-  const [lat, setLat] = useState('');
-  const [lon, setLon] = useState('');
+  const [location, setLocation] = useState(settings?.location_name || '');
+  const [lat, setLat] = useState(String(settings?.latitude ?? ''));
+  const [lon, setLon] = useState(String(settings?.longitude ?? ''));
   const [obsTime, setObsTime] = useState('');
   const [plan, setPlan] = useState(null);
   const [sensorLatest, setSensorLatest] = useState(null);
@@ -61,57 +61,56 @@ export default function ObservationPlanner() {
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    if (settings && location === '') {
+    if (settings) {
       setLocation(settings.location_name);
       setLat(String(settings.latitude));
       setLon(String(settings.longitude));
     }
-  }, [settings, location]);
+  }, [settings]);
 
   const loadSavedPlans = useCallback(async () => {
     try {
       const res = await api.getObservationHistory(12);
       setSavedPlans(res.summaries || []);
-    } catch {
-      // ignore initial error
+    } catch (err) {
+      notify(err.message || 'Unable to load saved plans.', 'error');
     }
-  }, []);
+  }, [notify]);
 
   const runPlanner = useCallback(
     async (saveSummary = false) => {
       setLoading(true);
       try {
+        if (settings && (!location.trim() || lat === '' || lon === '')) {
+          throw new Error('Enter the site name, latitude and longitude.');
+        }
         const payload = { target_object: target, save_summary: saveSummary };
         if (location.trim()) payload.location = location.trim();
         if (lat !== '' && lon !== '') {
           payload.latitude = Number(lat);
           payload.longitude = Number(lon);
         }
-        if (obsTime) payload.observation_time = new Date(obsTime).toISOString();
+        if (settings?.timezone) payload.timezone = settings.timezone;
+        if (obsTime) payload.observation_time = obsTime;
 
-        const [res, sLatest, aLatest, kHist] = await Promise.all([
-          api.planObservation(payload),
-          api.getLatestSensor('', false).catch(() => null),
-          api.getCurrentAqi({}).catch(() => null),
-          api.getSkyHistory(1).catch(() => null),
-        ]);
-
+        const res = await api.planObservation(payload);
         setPlan(res);
-        setSensorLatest(sLatest);
-        setAqiLatest(aLatest);
-        setSkyLatest(kHist?.items?.[0] || null);
+        setSensorLatest(res.source_details.sensor);
+        setAqiLatest(res.source_details.air_quality);
+        setSkyLatest(res.source_details.sky);
         setReviewedSaved(null);
         if (saveSummary) {
           await loadSavedPlans();
           notify('Observation plan saved to SQLite history.', 'success');
         }
       } catch (err) {
+        setPlan(null);
         notify(err.message || 'Observation planning failed', 'error');
       } finally {
         setLoading(false);
       }
     },
-    [target, location, lat, lon, obsTime, notify, loadSavedPlans]
+    [target, location, lat, lon, obsTime, settings, notify, loadSavedPlans]
   );
 
   useEffect(() => {
@@ -122,7 +121,7 @@ export default function ObservationPlanner() {
   const fmtTime = (iso) => {
     if (!iso) return 'Does not occur';
     const d = new Date(iso);
-    return Number.isNaN(d.getTime()) ? iso : d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    return Number.isNaN(d.getTime()) ? iso : d.toLocaleTimeString([], { timeZone: astro?.timezone || settings?.timezone, hour12: settings?.time_format === '12h', hour: '2-digit', minute: '2-digit' });
   };
 
   const factorIcon = (st) => {
@@ -183,7 +182,7 @@ export default function ObservationPlanner() {
         <div className="card-header" style={{ marginBottom: 14 }}>
           <div>
             <div className="card-title"><Compass size={17} color="#38bdf8" /> Session Configuration</div>
-            <div className="card-subtitle">Configure site coordinates, target body, and planned observation time</div>
+            <div className="card-subtitle">Sky positions use the planned time. Environmental readings are the latest available, not forecasts.</div>
           </div>
         </div>
 
@@ -202,7 +201,7 @@ export default function ObservationPlanner() {
               <input id="plan-loc" className="input" value={location} onChange={(e) => setLocation(e.target.value)} />
             </div>
             <div className="field">
-              <label htmlFor="plan-time">Planned Date &amp; Time (blank = Now)</label>
+              <label htmlFor="plan-time">Planned time ({settings?.timezone}, blank = now)</label>
               <input id="plan-time" className="input" type="datetime-local" value={obsTime} onChange={(e) => setObsTime(e.target.value)} />
             </div>
           </div>
@@ -247,7 +246,7 @@ export default function ObservationPlanner() {
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontWeight: 600, fontSize: 13 }}>
                     <Sun size={16} color="#38bdf8" /> Ambient Light Conditions
                   </div>
-                  <span className={`badge ${sensorLatest?.available ? 'badge-success' : 'badge-muted'}`}>
+                  <span className={`badge ${sensorLatest?.connection_status === 'connected' ? 'badge-success' : 'badge-muted'}`}>
                     {sensorLatest?.available ? sensorLatest.connection_status : 'Unavailable'}
                   </span>
                 </div>
@@ -281,6 +280,7 @@ export default function ObservationPlanner() {
                 </div>
                 <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 6 }}>
                   Source: {plan.data_sources.air_quality}
+                  {aqiLatest?.recorded_at && ' · ' + formatTimestamp(aqiLatest.recorded_at)}
                 </div>
               </div>
 
@@ -296,7 +296,7 @@ export default function ObservationPlanner() {
                 </div>
                 <div className="font-display" style={{ fontSize: 24, fontWeight: 600 }}>
                   {plan.metrics.estimated_cloud_cover_pct !== null
-                    ? `${plan.metrics.estimated_cloud_cover_pct.toFixed(1)}% est. cloud`
+                    ? `${plan.metrics.estimated_cloud_cover_pct.toFixed(1)}% bright mask`
                     : 'Unavailable'}
                 </div>
                 <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 6 }}>

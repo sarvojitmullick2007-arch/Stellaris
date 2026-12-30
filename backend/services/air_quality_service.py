@@ -242,7 +242,11 @@ async def fetch_and_store_live_aqi(
     ]
 
     for provider in providers:
-        result = await provider.fetch(city=city, latitude=latitude, longitude=longitude)
+        try:
+            result = await provider.fetch(city=city, latitude=latitude, longitude=longitude)
+        except (httpx.HTTPError, ValueError, TypeError, KeyError, AttributeError):
+            logger.warning("Unavailable or invalid response from %s", provider.name)
+            continue
         if result:
             row = AirQualityReading(**result)
             db.add(row)
@@ -290,8 +294,7 @@ def get_latest_cached_aqi(db: Session, city: Optional[str] = None) -> Optional[A
             .order_by(AirQualityReading.recorded_at.desc())
             .first()
         )
-        if city_match:
-            return city_match
+        return city_match
     return query.order_by(AirQualityReading.recorded_at.desc()).first()
 
 

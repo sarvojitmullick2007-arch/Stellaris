@@ -14,6 +14,8 @@ Documented method:
 
 from datetime import datetime, timezone
 from pathlib import Path
+from io import BytesIO
+from PIL import Image
 from typing import Optional
 import uuid
 import cv2
@@ -27,10 +29,11 @@ from backend.utils.validators import ensure_utc
 
 ALLOWED_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp"}
 MAX_WIDTH = 1024
+CONFIRMED_SKY = "Night-sky input:"
 
 STANDARD_CAVEATS = [
     "Smartphone night-sky photos vary strongly with ISO, shutter speed, white balance, and JPEG compression.",
-    "Estimated cloud coverage uses luminance/spatial-smoothness segmentation and may mistake bright skyglow or twilight for thin cloud.",
+    "Only a bright pixel mask. Screenshots, buildings, skyglow and twilight can all resemble clouds.",
     "Bright-point candidates reflect local intensity peaks (stars, hot pixels, aircraft, or distant lights) and are not astrometrically verified.",
 ]
 
@@ -68,24 +71,39 @@ def analyze_sky_image(
     location: Optional[str] = None,
     notes: Optional[str] = None,
     save_to_history: bool = True,
+    night_sky: bool = False,
 ) -> SkyAnalysisOut:
     """Validate, process with OpenCV, save images, and store metrics in SQLite."""
     ext = Path(original_filename or "sky.jpg").suffix.lower()
     if ext not in ALLOWED_EXTENSIONS:
         raise ValueError(f"Unsupported image format '{ext}'. Allowed formats: JPG, JPEG, PNG, WebP.")
 
-    if not file_bytes or len(file_bytes) < 64:
+    if not file_bytes:
         raise ValueError("Uploaded file is empty or too small to be a valid image.")
 
+    formats = {".jpg": "JPEG", ".jpeg": "JPEG", ".png": "PNG", ".webp": "WEBP"}
+    try:
+        with Image.open(BytesIO(file_bytes)) as image:
+            if image.format != formats[ext] or getattr(image, "is_animated", False):
+                raise ValueError("Choose a still JPG, PNG or WebP matching its extension.")
+            if image.width * image.height > 24_000_000 or min(image.size) < 32:
+                raise ValueError("Choose an image of at least 32 pixels per side and at most 24 megapixels.")
+            image.verify()
+    except (Image.DecompressionBombError, OSError, SyntaxError) as exc:
+        raise ValueError("Cannot read this image. Check its format, dimensions and file integrity.") from exc
+
     arr = np.frombuffer(file_bytes, dtype=np.uint8)
-    bgr = cv2.imdecode(arr, cv2.IMREAD_COLOR)
+    try:
+        bgr = cv2.imdecode(arr, cv2.IMREAD_COLOR)
+    except cv2.error as exc:
+        raise ValueError("Could not decode the image. Check the file format.") from exc
     if bgr is None or bgr.size == 0:
         raise ValueError("Could not decode image data. The file may be corrupted or not a valid image.")
 
     h, w = bgr.shape[:2]
-    if w > MAX_WIDTH:
-        scale = MAX_WIDTH / float(w)
-        bgr = cv2.resize(bgr, (MAX_WIDTH, max(1, int(h * scale))), interpolation=cv2.INTER_AREA)
+    if max(w, h) > MAX_WIDTH:
+        scale = MAX_WIDTH / max(w, h)
+        bgr = cv2.resize(bgr, (max(1, int(w * scale)), max(1, int(h * scale))), interpolation=cv2.INTER_AREA)
         h, w = bgr.shape[:2]
 
     # Luminance & quality metrics
@@ -128,9 +146,18 @@ def analyze_sky_image(
     cloud_mask = cv2.morphologyEx(cloud_mask, cv2.MORPH_OPEN, clean_kernel)
     cloud_mask = cv2.morphologyEx(cloud_mask, cv2.MORPH_CLOSE, clean_kernel)
 
+    # Conservative rejection only. Neither low brightness nor a smooth frame proves sky content.
+    edges = cv2.Canny(gray, 70, 160)
+    lines = cv2.HoughLinesP(edges, 1, np.pi / 180, threshold=50,
+                            minLineLength=max(50, min(h, w) * .32), maxLineGap=3)
+    straight = sum(abs(x1 - x2) <= 2 or abs(y1 - y2) <= 2
+                   for x1, y1, x2, y2 in (lines.reshape(-1, 4) if lines is not None else []))
+    unsuitable = brightness_pct > 55 or rms_contrast < 2 or straight >= 4 or np.mean(edges > 0) > .13
+    if unsuitable:
+        cloud_mask.fill(0)
     cloud_pixels = int(np.count_nonzero(cloud_mask))
     total_pixels = int(h * w)
-    estimated_cloud_cover_pct = round((cloud_pixels / max(total_pixels, 1)) * 100.0, 2)
+    estimated_cloud_cover_pct = None if unsuitable else round((cloud_pixels / max(total_pixels, 1)) * 100.0, 2)
 
     # Build processed diagnostic visualization
     overlay = bgr.copy()
@@ -154,12 +181,10 @@ def analyze_sky_image(
     ok_orig, buf_orig = cv2.imencode(safe_ext, bgr)
     if not ok_orig:
         raise ValueError("Failed to encode normalized original image.")
-    orig_file.write_bytes(buf_orig.tobytes())
 
     ok_proc, buf_proc = cv2.imencode(".jpg", overlay, [cv2.IMWRITE_JPEG_QUALITY, 90])
     if not ok_proc:
         raise ValueError("Failed to encode processed overlay image.")
-    proc_file.write_bytes(buf_proc.tobytes())
 
     row = SkyImageAnalysis(
         filename=Path(original_filename).name[:255],
@@ -173,22 +198,32 @@ def analyze_sky_image(
         rms_contrast=rms_contrast,
         laplacian_sharpness=laplacian_sharpness,
         estimated_cloud_cover_pct=estimated_cloud_cover_pct,
-        cloud_method="OpenCV Gaussian-31 Luminance Floor + HSV Saturation Segmentation (Indicative)",
+        cloud_method=("Unsuitable for sky estimation. Check exposure, contrast and framing." if unsuitable
+                      else (CONFIRMED_SKY + " " if night_sky else "Unverified input: ")
+                      + "bright diffuse pixel fraction only. Not a measured cloud percentage."),
         bright_point_candidates=len(valid_points),
-        analysis_status="completed",
+        analysis_status="uncertain" if unsuitable else "completed",
         notes=notes.strip() if notes else None,
         saved_to_history=save_to_history,
         analyzed_at=datetime.now(timezone.utc),
     )
-    db.add(row)
-    db.commit()
+    try:
+        orig_file.write_bytes(buf_orig.tobytes())
+        proc_file.write_bytes(buf_proc.tobytes())
+        db.add(row)
+        db.commit()
+    except Exception:
+        db.rollback()
+        orig_file.unlink(missing_ok=True)
+        proc_file.unlink(missing_ok=True)
+        raise
     db.refresh(row)
     return _serialize_analysis(row)
 
 
-def get_sky_history(db: Session, limit: int = 50, saved_only: bool = False) -> list[SkyAnalysisOut]:
+def get_sky_history(db: Session, limit: int = 50, saved_only: bool = False, offset: int = 0) -> list[SkyAnalysisOut]:
     query = db.query(SkyImageAnalysis)
     if saved_only:
         query = query.filter(SkyImageAnalysis.saved_to_history.is_(True))
-    rows = query.order_by(SkyImageAnalysis.analyzed_at.desc()).limit(limit).all()
+    rows = query.order_by(SkyImageAnalysis.analyzed_at.desc()).offset(offset).limit(limit).all()
     return [_serialize_analysis(r) for r in rows]

@@ -50,6 +50,7 @@ export default function Overview() {
 
   const sensor = data?.ambient_light;
   const sensorReading = sensor?.reading;
+  const validLux = sensorReading && !['error', 'saturated'].includes(sensorReading.sensor_status);
   const aqi = data?.air_quality;
   const skyLatest = data?.sky_analysis?.latest;
   const astro = data?.astronomy;
@@ -72,7 +73,7 @@ export default function Overview() {
   const fmtTimeOnly = (iso) => {
     if (!iso) return 'N/A';
     const d = new Date(iso);
-    return Number.isNaN(d.getTime()) ? iso : d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    return Number.isNaN(d.getTime()) ? iso : d.toLocaleTimeString([], { timeZone: astro?.timezone || settings?.timezone, hour12: settings?.time_format === '12h', hour: '2-digit', minute: '2-digit' });
   };
 
   return (
@@ -122,7 +123,7 @@ export default function Overview() {
         <div>
           <strong>Scientific Telemetry Standard:</strong> TSL2591 values measure local ambient illuminance in{' '}
           <span className="mono">lux</span> (not calibrated astronomical limiting magnitude). AQI and PM2.5 act as
-          environmental aerosol indicators, and OpenCV cloud estimates are indicative image metrics.
+          environmental aerosol indicators, and OpenCV masks show bright pixels, not measured clouds.
         </div>
       </div>
 
@@ -143,14 +144,14 @@ export default function Overview() {
             title="Ambient Light Intensity"
             accent="cyan"
             icon={Sun}
-            value={sensor?.available ? sensorReading.lux.toFixed(3) : 'No data'}
-            unit={sensor?.available ? 'lux' : ''}
+            value={validLux ? sensorReading.lux.toFixed(3) : 'No data'}
+            unit={validLux ? 'lux' : ''}
             badge={
               sensor?.connection_status === 'connected'
                 ? 'Live'
                 : sensor?.connection_status === 'disconnected'
                   ? 'Offline'
-                  : 'Awaiting Data'
+                  : sensor?.connection_status === 'error' ? 'Sensor error' : 'Awaiting Data'
             }
             badgeTone={sensorTone(sensor?.connection_status)}
             subtitle={
@@ -209,7 +210,7 @@ export default function Overview() {
                   : 'Analyzed'
                 : 'No image'
             }
-            unit={skyLatest?.estimated_cloud_cover_pct !== null && skyLatest ? 'est. cloud' : ''}
+            unit={skyLatest?.estimated_cloud_cover_pct !== null && skyLatest ? 'bright mask' : ''}
             badge={skyLatest ? skyLatest.analysis_status : 'Empty'}
             badgeTone={skyLatest ? 'violet' : 'muted'}
             subtitle={
@@ -287,7 +288,7 @@ export default function Overview() {
           </div>
           <InteractiveLineChart
             data={(data?.charts?.lux_history || []).map((r) => ({
-              label: new Date(r.recorded_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+              label: new Date(r.recorded_at).toLocaleTimeString([], { timeZone: astro?.timezone || settings?.timezone, hour12: settings?.time_format === '12h', hour: '2-digit', minute: '2-digit' }),
               lux: r.lux,
             }))}
             xKey="label"
@@ -438,7 +439,7 @@ export default function Overview() {
                       {item.filename}
                     </div>
                     <div style={{ fontSize: 11.5, color: 'var(--text-secondary)' }}>
-                      Est. Cloud: {item.estimated_cloud_cover_pct?.toFixed(1) ?? 'N/A'}% · Bright pts: {item.bright_point_candidates}
+                      Bright mask: {item.estimated_cloud_cover_pct?.toFixed(1) ?? 'N/A'}% · Bright pts: {item.bright_point_candidates}
                     </div>
                   </div>
                   <span className="badge badge-violet">{item.brightness_pct.toFixed(1)}% lum</span>

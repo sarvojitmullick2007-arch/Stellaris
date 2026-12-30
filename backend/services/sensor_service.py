@@ -27,7 +27,7 @@ def ingest_sensor_reading(db: Session, payload: SensorReadingIn) -> SensorReadin
         db.add(device)
         db.flush()
 
-    if not payload.is_simulated:
+    if not payload.is_simulated and (not device.last_seen_at or recorded_at > ensure_utc(device.last_seen_at)):
         was_offline = (
             device.last_seen_at is None
             or (recorded_at - ensure_utc(device.last_seen_at)).total_seconds()
@@ -99,9 +99,9 @@ def get_latest_sensor_state(
     if latest.is_simulated:
         conn_status = "simulated"
         msg = "Displaying clearly labelled simulated demo telemetry"
-    elif latest.sensor_status == "error":
+    elif latest.sensor_status in ("error", "saturated") and age_sec <= threshold:
         conn_status = "error"
-        msg = "Sensor reported a hardware read error"
+        msg = "Sensor reported an error or saturated signal"
     elif age_seconds_is_connected(age_sec, threshold):
         conn_status = "connected"
         msg = f"Live telemetry active ({int(age_sec)}s ago)"

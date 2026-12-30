@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Download, FileBarChart, FileText, RefreshCw } from 'lucide-react';
-import { api } from '../api/client';
+import { api, downloadFile } from '../api/client';
 import { useApp } from '../context/AppContext';
 
 export default function Reports() {
@@ -29,8 +29,8 @@ export default function Reports() {
       include_astronomy: includeAstro,
     };
     if (location.trim()) p.location = location.trim();
-    if (startTime) p.start_time = new Date(startTime).toISOString();
-    if (endTime) p.end_time = new Date(endTime).toISOString();
+    if (startTime) p.start_time = startTime;
+    if (endTime) p.end_time = endTime;
     return p;
   }, [location, startTime, endTime, includeSensors, includeAqi, includeSky, includeAstro]);
 
@@ -40,6 +40,7 @@ export default function Reports() {
       const res = await api.getReportPreview(buildParams());
       setReport(res);
     } catch (err) {
+      setReport(null);
       notify(err.message || 'Failed to build report preview', 'error');
     } finally {
       setLoading(false);
@@ -62,18 +63,18 @@ export default function Reports() {
         <div className="card-header" style={{ marginBottom: 0 }}>
           <div>
             <div className="card-title"><FileBarChart size={17} color="#38bdf8" /> Structured Report Builder</div>
-            <div className="card-subtitle">Generate CSV and ReportLab PDF reports strictly from stored SQLite data</div>
+            <div className="card-subtitle">Stored records in the selected range · Times in {settings?.timezone} · Skyfield snapshot at end, start or now</div>
           </div>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
             <button className="btn btn-primary" onClick={loadPreview} disabled={loading}>
               <RefreshCw size={14} className={loading ? 'spin' : ''} /> Generate Preview
             </button>
-            <a className="btn" href={exportUrl('csv')} download>
+            <button className="btn" onClick={() => downloadFile(exportUrl('csv'), 'stellaris_reports.csv').catch(err => notify(err.message, 'error'))}>
               <Download size={14} /> Download CSV
-            </a>
-            <a className="btn" href={exportUrl('pdf')} download>
+            </button>
+            <button className="btn" onClick={() => downloadFile(exportUrl('pdf'), 'stellaris_reports.pdf').catch(err => notify(err.message, 'error'))}>
               <FileText size={14} /> Download PDF
-            </a>
+            </button>
           </div>
         </div>
 
@@ -123,25 +124,25 @@ export default function Reports() {
           </div>
 
           <div className="grid-4">
-            <div style={{ padding: 10, borderRadius: 8, background: 'rgba(255,255,255,0.025)', border: '1px solid var(--border-subtle)' }}>
+            {report.included?.sensor_readings && (<div style={{ padding: 10, borderRadius: 8, background: 'rgba(255,255,255,0.025)', border: '1px solid var(--border-subtle)' }}>
               <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>Sensor Readings</div>
               <div className="mono" style={{ fontSize: 20, fontWeight: 700 }}>{report.summary_counts.sensor_readings}</div>
-            </div>
-            <div style={{ padding: 10, borderRadius: 8, background: 'rgba(255,255,255,0.025)', border: '1px solid var(--border-subtle)' }}>
+            </div>)}
+            {report.included?.air_quality_records && (<div style={{ padding: 10, borderRadius: 8, background: 'rgba(255,255,255,0.025)', border: '1px solid var(--border-subtle)' }}>
               <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>Air Quality Records</div>
               <div className="mono" style={{ fontSize: 20, fontWeight: 700 }}>{report.summary_counts.air_quality_records}</div>
-            </div>
-            <div style={{ padding: 10, borderRadius: 8, background: 'rgba(255,255,255,0.025)', border: '1px solid var(--border-subtle)' }}>
+            </div>)}
+            {report.included?.sky_analyses && (<div style={{ padding: 10, borderRadius: 8, background: 'rgba(255,255,255,0.025)', border: '1px solid var(--border-subtle)' }}>
               <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>Sky Image Analyses</div>
               <div className="mono" style={{ fontSize: 20, fontWeight: 700 }}>{report.summary_counts.sky_analyses}</div>
-            </div>
+            </div>)}
             <div style={{ padding: 10, borderRadius: 8, background: 'rgba(255,255,255,0.025)', border: '1px solid var(--border-subtle)' }}>
               <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>Saved Plans</div>
               <div className="mono" style={{ fontSize: 20, fontWeight: 700 }}>{report.summary_counts.observation_summaries}</div>
             </div>
           </div>
 
-          {includeAqi && report.air_quality_records.length > 0 && (
+          {report.included?.air_quality_records && report.air_quality_records.length > 0 && (
             <div>
               <h3 style={{ fontSize: 14, fontWeight: 600, marginBottom: 8 }}>Included Air Quality Records</h3>
               <div className="table-wrap">
@@ -173,12 +174,12 @@ export default function Reports() {
             </div>
           )}
 
-          {includeAstro && report.astronomy && (
+          {report.astronomy && (
             <div>
               <h3 style={{ fontSize: 14, fontWeight: 600, marginBottom: 8 }}>Astronomical Ephemeris Snapshot</h3>
               <div style={{ fontSize: 12.5, color: 'var(--text-secondary)', marginBottom: 8 }}>
                 Moon: {report.astronomy.moon_phase_name} ({report.astronomy.moon_illumination_pct}% illuminated) ·
-                Ephemeris: {report.astronomy.ephemeris_source}
+                Ephemeris: {report.astronomy.ephemeris_source} · Calculated for {formatTimestamp(report.astronomy.observation_time_utc)}
               </div>
               <div className="table-wrap">
                 <table>

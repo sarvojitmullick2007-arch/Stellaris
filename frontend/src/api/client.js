@@ -22,7 +22,7 @@ export function setStoredToken(token) {
   }
 }
 
-async function request(url, options = {}) {
+async function request(url, options = {}, binary = false) {
   const token = getStoredToken();
   const headers = { ...(options.headers || {}) };
   if (token && !headers.Authorization) {
@@ -33,14 +33,25 @@ async function request(url, options = {}) {
     let detail = `Request failed (${res.status})`;
     try {
       const body = await res.json();
-      detail = body.detail?.message || body.detail || body.message || detail;
+      detail = Array.isArray(body.detail)
+        ? body.detail.map(item => [item.loc?.slice(1).join('.'), item.msg].filter(Boolean).join(': ')).join('. ')
+        : body.detail?.message || body.detail || body.message || detail;
     } catch {
       // ignore non-json body
     }
-    throw new Error(detail);
+    throw Object.assign(new Error(detail), { status: res.status });
   }
   if (res.status === 204) return null;
-  return res.json();
+  return binary ? res.blob() : res.json();
+}
+
+export async function downloadFile(url, filename) {
+  const blob = await request(url, {}, true);
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 30000);
 }
 
 export const api = {
@@ -108,7 +119,9 @@ export const api = {
 
   // Sky Analysis
   analyzeSkyImage: (formData) => request('/api/sky/analyze', { method: 'POST', body: formData }),
-  getSkyHistory: (limit = 30) => request(`/api/sky/history?limit=${limit}`),
+  getSkyHistory: (limit = 30, offset = 0, saved = false) =>
+    request(`/api/sky/history?limit=${limit}&offset=${offset}&saved_only=${saved}`),
+  deleteSky: ({ id, analyzed_at }) => request(`/api/sky/${id}?analyzed_at=${encodeURIComponent(analyzed_at)}`, { method: 'DELETE' }),
   toggleSaveSky: (id, saved) =>
     request(`/api/sky/${id}/save?saved=${saved}`, { method: 'PATCH' }),
 

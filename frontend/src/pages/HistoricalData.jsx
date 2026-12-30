@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Download, History as HistoryIcon, RefreshCw } from 'lucide-react';
-import { api } from '../api/client';
+import { api, downloadFile } from '../api/client';
 import { useApp } from '../context/AppContext';
 import { InteractiveLineChart } from '../components/Charts';
 import EmptyState from '../components/EmptyState';
@@ -15,7 +15,7 @@ const DATA_TYPES = [
 ];
 
 export default function HistoricalData() {
-  const { formatTimestamp, notify } = useApp();
+  const { settings, formatTimestamp, notify } = useApp();
   const [dataType, setDataType] = useState('sensors');
   const [locationFilter, setLocationFilter] = useState('');
   const [startTime, setStartTime] = useState('');
@@ -30,13 +30,14 @@ export default function HistoricalData() {
       const res = await api.getHistoricalAll({
         data_type: dataType,
         location: locationFilter.trim(),
-        start_time: startTime ? new Date(startTime).toISOString() : '',
-        end_time: endTime ? new Date(endTime).toISOString() : '',
+        start_time: startTime,
+        end_time: endTime,
         include_simulated: includeSim,
         limit: 300,
       });
       setRecords(res.records || []);
     } catch (err) {
+      setRecords([]);
       notify(err.message || 'Failed to load historical records', 'error');
     } finally {
       setLoading(false);
@@ -53,8 +54,8 @@ export default function HistoricalData() {
       include_simulated: String(includeSim),
     });
     if (locationFilter.trim()) params.set('location', locationFilter.trim());
-    if (startTime) params.set('start_time', new Date(startTime).toISOString());
-    if (endTime) params.set('end_time', new Date(endTime).toISOString());
+    if (startTime) params.set('start_time', startTime);
+    if (endTime) params.set('end_time', endTime);
     return `/api/history/export/csv?${params.toString()}`;
   };
 
@@ -90,7 +91,7 @@ export default function HistoricalData() {
       ];
     if (dataType === 'sky_images')
       return [
-        { key: 'estimated_cloud_cover_pct', label: 'Est. Cloud %', color: '#38bdf8' },
+        { key: 'estimated_cloud_cover_pct', label: 'Bright mask %', color: '#38bdf8' },
         { key: 'brightness_pct', label: 'Brightness %', color: '#a78bfa' },
       ];
     if (dataType === 'astronomy') return [{ key: 'altitude_deg', label: 'Altitude (°)', color: '#38bdf8' }];
@@ -124,20 +125,20 @@ export default function HistoricalData() {
             />
           </div>
           <div className="field">
-            <label htmlFor="hist-start">From</label>
+            <label htmlFor="hist-start">From ({settings?.timezone})</label>
             <input id="hist-start" className="input" type="datetime-local" value={startTime} onChange={(e) => setStartTime(e.target.value)} />
           </div>
           <div className="field">
-            <label htmlFor="hist-end">To</label>
+            <label htmlFor="hist-end">To ({settings?.timezone})</label>
             <input id="hist-end" className="input" type="datetime-local" value={endTime} onChange={(e) => setEndTime(e.target.value)} />
           </div>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
             <button className="btn btn-primary" onClick={loadHistory} disabled={loading}>
               <RefreshCw size={14} className={loading ? 'spin' : ''} /> Apply
             </button>
-            <a className="btn" href={exportCsvUrl()} download>
+            <button className="btn" onClick={() => downloadFile(exportCsvUrl(), 'stellaris_historicaldata.csv').catch(err => notify(err.message, 'error'))}>
               <Download size={14} /> Export CSV
-            </a>
+            </button>
           </div>
         </div>
 
@@ -193,7 +194,7 @@ export default function HistoricalData() {
           <InteractiveLineChart
             data={records.map((r) => ({
               ...r,
-              label: new Date(r.recorded_at).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }),
+              label: new Date(r.recorded_at).toLocaleString([], { timeZone: settings?.timezone, month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }),
             }))}
             xKey="label"
             series={chartSeries}

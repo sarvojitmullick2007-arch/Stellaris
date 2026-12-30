@@ -8,7 +8,7 @@ from skyfield.api import Loader, wgs84
 
 from backend.config import DATA_DIR
 from backend.schemas import AstronomyConditionsOut, CelestialObjectInfo
-from backend.utils.validators import degrees_to_compass, ensure_utc, parse_timezone
+from backend.utils.validators import degrees_to_compass, site_utc, parse_timezone
 
 SUPPORTED_OBJECTS: Dict[str, str] = {
     "Sun": "sun",
@@ -66,7 +66,7 @@ def _find_rise_set_transit(
 ) -> Tuple[Optional[str], Optional[str], Optional[str], Optional[float]]:
     """Calculate rise, set, and upper meridian transit over a 24h local day window."""
     t0 = ts.from_datetime(local_day_start_utc)
-    t1 = ts.from_datetime(local_day_start_utc + timedelta(hours=24))
+    t1 = ts.from_datetime(local_day_start_utc.astimezone(parse_timezone(tz_name)) + timedelta(days=1))
     body = eph[body_key]
 
     rise_iso: Optional[str] = None
@@ -114,7 +114,7 @@ def _find_twilight_events(
 ) -> Dict[str, Optional[str]]:
     """Compute sunrise, sunset, civil, nautical, and astronomical twilight times."""
     t0 = ts.from_datetime(local_day_start_utc)
-    t1 = ts.from_datetime(local_day_start_utc + timedelta(hours=24))
+    t1 = ts.from_datetime(local_day_start_utc.astimezone(parse_timezone(tz_name)) + timedelta(days=1))
 
     result: Dict[str, Optional[str]] = {
         "sunrise": None,
@@ -197,7 +197,7 @@ def compute_astronomy_conditions(
             f"Unsupported celestial object '{target_object}'. Choose from: {', '.join(SUPPORTED_OBJECTS.keys())}."
         )
 
-    obs_utc = ensure_utc(observation_time) or datetime.now(timezone.utc)
+    obs_utc = site_utc(observation_time, timezone_name) or datetime.now(timezone.utc)
     tz = parse_timezone(timezone_name)
     obs_local = obs_utc.astimezone(tz)
     local_midnight = obs_local.replace(hour=0, minute=0, second=0, microsecond=0)

@@ -13,4 +13,5 @@ pillow==12.3.0
 opencv-python-headless
 skyfield
 reportlab
+tzdata>=2025.2
 pytest==8.3.3

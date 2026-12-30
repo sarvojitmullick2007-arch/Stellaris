@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Camera, CheckCircle2, Columns, Info, SlidersHorizontal, Sparkles, Trash2, UploadCloud } from 'lucide-react';
 import { api } from '../api/client';
 import { useApp } from '../context/AppContext';
+import ConfirmDialog from '../components/ConfirmDialog';
 import EmptyState from '../components/EmptyState';
 
 export default function SkyAnalysis() {
@@ -16,34 +17,67 @@ export default function SkyAnalysis() {
   const [history, setHistory] = useState([]);
   const [compareMode, setCompareMode] = useState('split'); // 'split' | 'slider'
   const [sliderPct, setSliderPct] = useState(50);
+  const [nightSky, setNightSky] = useState(false);
+  const [pending, setPending] = useState(null);
+  const [deleting, setDeleting] = useState(false);
+  const [total, setTotal] = useState(0);
+  const [offset, setOffset] = useState(0);
+  const [showAll, setShowAll] = useState(false);
   const inputRef = useRef(null);
 
   const loadHistory = useCallback(async () => {
     try {
-      const res = await api.getSkyHistory(20);
-      setHistory(res.items || []);
-    } catch {
-      // ignore initial error
+      const res = await api.getSkyHistory(20, offset, !showAll);
+      setHistory(res.items);
+      setTotal(res.total);
+      if (!res.items.length && offset) setOffset(Math.max(0, offset - 20));
+    } catch (err) {
+      notify(err.message || 'Cannot load the archive.', 'error');
     }
-  }, []);
+  }, [notify, offset, showAll]);
 
-  useEffect(() => {
-    loadHistory();
-  }, [loadHistory]);
+  useEffect(() => { loadHistory(); }, [loadHistory]);
+  useEffect(() => () => { if (previewUrl) URL.revokeObjectURL(previewUrl); }, [previewUrl]);
+
+  async function removeImage() {
+    if (!pending || deleting) return;
+    setDeleting(true);
+    try {
+      const deleted = await api.deleteSky(pending);
+      if (deleted.cleanup_pending) notify('Record removed. Some files still need storage cleanup.', 'warning');
+      else notify('Image analysis deleted.', 'success');
+    } catch (err) {
+      notify(err.message, 'error');
+      if (err.status !== 404 && err.status !== 409) return;
+    } finally {
+      setDeleting(false);
+      setPending(null);
+    }
+    if (result?.id === pending.id) clearSelection();
+    setHistory(rows => rows.filter(row => row.id !== pending.id));
+    await loadHistory();
+  }
 
   const selectFile = (f) => {
-    if (!f) return;
+    if (!f || uploading) return;
+    if (!f.size || f.size > 15 * 1024 * 1024) {
+      notify('Select a nonempty image up to 15 MB.', 'error');
+      return;
+    }
     const validExt = /\.(jpe?g|png|webp)$/i.test(f.name);
     if (!validExt) {
       notify('Unsupported file format. Please choose JPG, JPEG, PNG, or WebP.', 'error');
       return;
     }
+    setResult(null);
+    setNightSky(false);
     setFile(f);
     setPreviewUrl(URL.createObjectURL(f));
   };
 
   const clearSelection = () => {
-    if (previewUrl) URL.revokeObjectURL(previewUrl);
+    setResult(null);
+    setNightSky(false);
     setFile(null);
     setPreviewUrl('');
     setNotes('');
@@ -56,13 +90,15 @@ export default function SkyAnalysis() {
     try {
       const formData = new FormData();
       formData.append('file', file);
+      formData.append('night_sky', String(nightSky));
       if (settings?.location_name) formData.append('location', settings.location_name);
       if (notes.trim()) formData.append('notes', notes.trim());
       formData.append('save_to_history', String(saveToHistory));
 
       const res = await api.analyzeSkyImage(formData);
       setResult(res);
-      await loadHistory();
+      if (offset) setOffset(0);
+      else await loadHistory();
       notify('OpenCV astrophotography analysis complete.', 'success');
     } catch (err) {
       notify(err.message || 'Image analysis failed', 'error');
@@ -76,9 +112,9 @@ export default function SkyAnalysis() {
       <div className="notice-banner">
         <Info size={16} color="#38bdf8" style={{ flexShrink: 0, marginTop: 2 }} />
         <div>
-          <strong>Astrophotography Workspace Caveat:</strong> Smartphone night-sky images depend on ISO, shutter
-          speed, compression, and urban skyglow. Cloud coverage and bright-point candidates below are indicative OpenCV
-          metrics, not calibrated meteorological or astrometric measurements.
+          <strong>Use an unobstructed night-sky photograph.</strong> Screenshots, buildings, twilight and
+          glare can trigger the bright pixel mask. The mask cannot validate clouds or identify stars.
+          Unsuitable frames show no percentage. Maximum 15 MB and 24 megapixels.
         </div>
       </div>
 
@@ -106,7 +142,7 @@ export default function SkyAnalysis() {
               setDragActive(false);
               selectFile(e.dataTransfer.files?.[0]);
             }}
-            onClick={() => inputRef.current?.click()}
+            onClick={() => !uploading && inputRef.current?.click()}
             style={{
               border: `1.5px dashed ${dragActive ? '#38bdf8' : 'rgba(96, 165, 250, 0.36)'}`,
               background: dragActive
@@ -185,8 +221,13 @@ export default function SkyAnalysis() {
                 checked={saveToHistory}
                 onChange={(e) => setSaveToHistory(e.target.checked)}
               />
-              <span>Archive analyzed photograph and metrics in SQLite</span>
+              <span>Include in archive and reports (all analyses are stored until deleted)</span>
             </label>
+
+            {file && <label style={{ fontSize: 12.5 }}>
+              <input type="checkbox" checked={nightSky} disabled={uploading}
+                onChange={e => setNightSky(e.target.checked)} /> This is a night-sky photo. Allow use in planning if suitable.
+            </label>}
 
             {uploading && (
               <div style={{ fontSize: 12, color: 'var(--highlight-cyan)' }}>
@@ -230,7 +271,7 @@ export default function SkyAnalysis() {
             <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
               <div className="grid-2" style={{ gap: 12 }}>
                 <div style={{ padding: 14, borderRadius: 9, background: 'rgba(56, 189, 248, 0.06)', border: '1px solid rgba(56, 189, 248, 0.24)' }}>
-                  <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>Estimated Cloud-Like Cover</div>
+                  <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>Bright mask (unverified)</div>
                   <div className="font-display" style={{ fontSize: 28, fontWeight: 700, color: '#7dd3fc' }}>
                     {result.estimated_cloud_cover_pct !== null ? `${result.estimated_cloud_cover_pct.toFixed(1)}%` : 'N/A'}
                   </div>
@@ -372,10 +413,21 @@ export default function SkyAnalysis() {
       <div className="card">
         <div className="card-header">
           <div>
-            <div className="card-title">Archived Sky Exposures ({history.length})</div>
+            <div className="card-title">{showAll ? 'All exposures' : 'Archived Sky Exposures'} ({total})</div>
             <div className="card-subtitle">Click Inspect on any exposure to load it into the comparison stage</div>
           </div>
         </div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 12 }}>
+          <label><input type="checkbox" checked={showAll} onChange={e => {
+            setOffset(0); setShowAll(e.target.checked);
+          }} /> Include unarchived</label>
+          {offset > 0 && <button className="btn" onClick={() => setOffset(offset - 20)}>Previous</button>}
+          {offset + history.length < total && <button className="btn" onClick={() => setOffset(offset + 20)}>Next</button>}
+        </div>
+        <ConfirmDialog open={!!pending} title="Permanently delete image?"
+          message={`Delete ${pending?.filename}, its analysis and any unshared files? This cannot be undone.`}
+          confirmLabel={deleting ? 'Deleting…' : 'Delete'} onConfirm={removeImage}
+          onCancel={() => { if (!deleting) setPending(null); }} />
         {history.length > 0 ? (
           <div className="table-wrap">
             <table>
@@ -385,7 +437,7 @@ export default function SkyAnalysis() {
                   <th>Filename</th>
                   <th>Brightness</th>
                   <th>Contrast</th>
-                  <th>Est. Cloud</th>
+                  <th>Bright mask</th>
                   <th>Bright Pts</th>
                   <th>Analyzed At</th>
                   <th>Action</th>
@@ -410,8 +462,12 @@ export default function SkyAnalysis() {
                     <td className="mono">{item.bright_point_candidates}</td>
                     <td className="mono">{formatTimestamp(item.analyzed_at)}</td>
                     <td>
-                      <button className="btn" style={{ padding: '4px 10px', fontSize: 11.5 }} onClick={() => setResult(item)}>
+                      <button className="btn" style={{ padding: '4px 10px', fontSize: 11.5 }} disabled={uploading} onClick={() => { clearSelection(); setResult(item); }}>
                         Inspect
+                      </button>
+                      <button className="btn btn-danger" disabled={uploading || deleting}
+                        style={{ padding: '4px 10px', marginLeft: 6 }} onClick={() => setPending(item)}>
+                        <Trash2 size={14} /> Delete
                       </button>
                     </td>
                   </tr>

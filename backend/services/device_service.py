@@ -21,7 +21,7 @@ def compute_connection_status(device: Device, latest_real_reading: Optional[Sens
     age_seconds = (datetime.now(timezone.utc) - last_seen).total_seconds()
     threshold = get_settings().stellaris_sensor_offline_seconds
 
-    if latest_real_reading.sensor_status == "error":
+    if latest_real_reading.sensor_status in ("error", "saturated") and age_seconds <= threshold:
         return "error"
     if age_seconds <= threshold:
         return "connected"
@@ -48,7 +48,7 @@ def serialize_device(db: Session, device: Device) -> DeviceOut:
         connection_status=status,
         last_seen_at=ensure_utc(device.last_seen_at),
         created_at=ensure_utc(device.created_at),
-        latest_lux=latest_real.lux if latest_real else None,
+        latest_lux=latest_real.lux if latest_real and latest_real.sensor_status not in ("error", "saturated") else None,
         latest_sensor_status=latest_real.sensor_status if latest_real else None,
     )
 

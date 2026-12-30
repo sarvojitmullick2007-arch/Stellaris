@@ -5,7 +5,7 @@ from datetime import datetime, timezone
 import io
 import json
 from typing import Optional
-from fastapi import APIRouter, Depends, Query, Response
+from fastapi import HTTPException, APIRouter, Depends, Query, Response
 from sqlalchemy.orm import Session
 
 from backend.database import get_db
@@ -24,7 +24,7 @@ from backend.services.astronomy_service import compute_astronomy_conditions
 from backend.services.device_service import list_devices
 from backend.services.image_analysis_service import get_sky_history
 from backend.services.sensor_service import get_latest_sensor_state, get_sensor_history
-from backend.utils.validators import ensure_utc
+from backend.utils.validators import ensure_utc, site_utc, parse_timezone
 
 router = APIRouter(prefix="/api", tags=["Platform"])
 
@@ -38,7 +38,7 @@ def get_app_settings(db: Session = Depends(get_db)):
 @router.put("/settings", response_model=AppSettingsOut)
 def update_app_settings(payload: AppSettingsUpdate, db: Session = Depends(get_db)):
     cfg = db.query(AppSettings).first()
-    for field, value in payload.model_dump(exclude_unset=True).items():
+    for field, value in payload.model_dump(exclude_unset=True, exclude_none=True).items():
         setattr(cfg, field, value)
     cfg.updated_at = datetime.now(timezone.utc)
     db.commit()
@@ -60,6 +60,10 @@ def get_overview_snapshot(
     tz = cfg.timezone if cfg else "Asia/Kolkata"
     city = cfg.cpcb_city if cfg else "Bengaluru"
 
+    try:
+        parse_timezone(tz)
+    except ValueError:
+        tz = "UTC"
     sensor_latest = get_latest_sensor_state(db, include_simulated=False)
     sensor_history = get_sensor_history(db, hours=24, limit=60, include_simulated=False)
     devices = list_devices(db)
@@ -67,7 +71,7 @@ def get_overview_snapshot(
     latest_aqi = get_latest_cached_aqi(db, city)
     aqi_history = get_aqi_history(db, limit=30)
 
-    sky_recent = get_sky_history(db, limit=4)
+    sky_recent = get_sky_history(db, limit=4, saved_only=True)
     latest_sky = sky_recent[0].model_dump(mode="json") if sky_recent else None
 
     astro = compute_astronomy_conditions(
@@ -110,7 +114,7 @@ def get_overview_snapshot(
         "charts": {
             "lux_history": [
                 {"recorded_at": ensure_utc(r.recorded_at).isoformat(), "lux": r.lux, "device_id": r.device_id}
-                for r in sensor_history
+                for r in sensor_history if r.sensor_status not in ("error", "saturated")
             ],
             "aqi_history": [
                 {
@@ -136,8 +140,15 @@ def query_historical_data(
     db: Session = Depends(get_db),
 ):
     """Unified historical query endpoint across all stored SQLite tables."""
-    s_utc = ensure_utc(start_time)
-    e_utc = ensure_utc(end_time)
+    cfg = db.query(AppSettings).first()
+    zone = cfg.timezone if cfg else "UTC"
+    try:
+        s_utc = site_utc(start_time, zone)
+        e_utc = site_utc(end_time, zone)
+        if s_utc and e_utc and s_utc > e_utc:
+            raise ValueError("Start time must precede end time.")
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from exc
 
     if data_type == "sensors":
         q = db.query(SensorReading)

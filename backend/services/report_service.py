@@ -1,6 +1,7 @@
 """CSV and ReportLab PDF generation from actual stored STELLARIS SQLite data."""
 
 import csv
+from xml.sax.saxutils import escape
 from datetime import datetime, timezone
 import io
 from typing import Any, Dict, List, Optional
@@ -50,7 +51,7 @@ def collect_report_data(
 
     sky_rows: List[SkyImageAnalysis] = []
     if include_sky_images:
-        q = db.query(SkyImageAnalysis)
+        q = db.query(SkyImageAnalysis).filter(SkyImageAnalysis.saved_to_history.is_(True))
         if start_time:
             q = q.filter(SkyImageAnalysis.analyzed_at >= start_time)
         if end_time:
@@ -73,6 +74,7 @@ def collect_report_data(
             location_name=location,
             timezone_name=timezone_name,
             target_object="Jupiter",
+            observation_time=end_time or start_time,
         ).model_dump()
 
     return {
@@ -84,6 +86,12 @@ def collect_report_data(
         "date_range": {
             "start": start_time.isoformat() if start_time else "All stored records",
             "end": end_time.isoformat() if end_time else "Present",
+        },
+        "included": {
+            "sensor_readings": include_sensors,
+            "air_quality_records": include_air_quality,
+            "sky_analyses": include_sky_images,
+            "astronomy": include_astronomy,
         },
         "summary_counts": {
             "sensor_readings": len(sensor_rows),
@@ -152,44 +160,49 @@ def render_report_csv(report: Dict[str, Any]) -> str:
     writer.writerow(["Location", report["location"]])
     writer.writerow(["Coordinates", f"{report['coordinates']['latitude']}, {report['coordinates']['longitude']}"])
     writer.writerow(["Generated At (UTC)", report["generated_at"]])
+    writer.writerow(["Range (UTC)", report["date_range"]["start"], report["date_range"]["end"]])
     writer.writerow([])
 
-    writer.writerow(["--- AMBIENT LIGHT SENSOR READINGS (TSL2591 / LUX) ---"])
-    writer.writerow(["ID", "Device ID", "Illuminance (lux)", "Status", "Recorded At (UTC)"])
-    if report["sensor_readings"]:
-        for r in report["sensor_readings"]:
-            writer.writerow([r["id"], r["device_id"], r["lux"], r["sensor_status"], r["recorded_at"]])
-    else:
-        writer.writerow(["No real sensor readings stored in selected range"])
-    writer.writerow([])
+    if report["included"]["sensor_readings"]:
+        writer.writerow(["--- AMBIENT LIGHT SENSOR READINGS (TSL2591 / LUX) ---"])
+        writer.writerow(["ID", "Device ID", "Illuminance (lux)", "Status", "Recorded At (UTC)"])
+        if report["sensor_readings"]:
+            for r in report["sensor_readings"]:
+                writer.writerow([r["id"], r["device_id"], r["lux"], r["sensor_status"], r["recorded_at"]])
+        else:
+            writer.writerow(["No real sensor readings stored in selected range"])
+        writer.writerow([])
 
-    writer.writerow(["--- AIR QUALITY RECORDS ---"])
-    writer.writerow(["ID", "Location", "Station", "AQI", "Category", "PM2.5 (ug/m3)", "PM10 (ug/m3)", "Source", "Mode", "Recorded At (UTC)"])
-    if report["air_quality_records"]:
-        for r in report["air_quality_records"]:
-            writer.writerow([
-                r["id"], r["location"], r["station_name"], r["aqi"], r["aqi_category"],
-                r["pm25"], r["pm10"], r["source_name"], r["data_mode"], r["recorded_at"],
-            ])
-    else:
-        writer.writerow(["No air-quality records stored in selected range"])
-    writer.writerow([])
+    if report["included"]["air_quality_records"]:
+        writer.writerow(["--- AIR QUALITY RECORDS ---"])
+        writer.writerow(["ID", "Location", "Station", "AQI", "Category", "PM2.5 (ug/m3)", "PM10 (ug/m3)", "Source", "Mode", "Recorded At (UTC)"])
+        if report["air_quality_records"]:
+            for r in report["air_quality_records"]:
+                writer.writerow([
+                    r["id"], r["location"], r["station_name"], r["aqi"], r["aqi_category"],
+                    r["pm25"], r["pm10"], r["source_name"], r["data_mode"], r["recorded_at"],
+                ])
+        else:
+            writer.writerow(["No air-quality records stored in selected range"])
+        writer.writerow([])
 
-    writer.writerow(["--- SKY IMAGE ANALYSES (OPENCV) ---"])
-    writer.writerow(["ID", "Filename", "Brightness (%)", "RMS Contrast", "Est. Cloud Cover (%)", "Bright Point Candidates", "Analyzed At (UTC)"])
-    if report["sky_analyses"]:
-        for r in report["sky_analyses"]:
-            writer.writerow([
-                r["id"], r["filename"], r["brightness_pct"], r["rms_contrast"],
-                r["estimated_cloud_cover_pct"], r["bright_point_candidates"], r["analyzed_at"],
-            ])
-    else:
-        writer.writerow(["No sky image analyses stored in selected range"])
-    writer.writerow([])
+    if report["included"]["sky_analyses"]:
+        writer.writerow(["--- SKY IMAGE ANALYSES (OPENCV) ---"])
+        writer.writerow(["ID", "Filename", "Brightness (%)", "RMS Contrast", "Unverified bright mask (%)", "Bright Point Candidates", "Analyzed At (UTC)"])
+        if report["sky_analyses"]:
+            for r in report["sky_analyses"]:
+                writer.writerow([
+                    r["id"], r["filename"], r["brightness_pct"], r["rms_contrast"],
+                    r["estimated_cloud_cover_pct"], r["bright_point_candidates"], r["analyzed_at"],
+                ])
+        else:
+            writer.writerow(["No sky image analyses stored in selected range"])
+        writer.writerow([])
 
     if report.get("astronomy"):
         astro = report["astronomy"]
         writer.writerow(["--- ASTRONOMICAL CONDITIONS (SKYFIELD DE421) ---"])
+        writer.writerow(["Calculated for", astro["observation_time_local"]])
         writer.writerow(["Moon Phase", astro["moon_phase_name"], "Illumination (%)", astro["moon_illumination_pct"]])
         writer.writerow(["Sunrise", astro["sunrise"] or "N/A", "Sunset", astro["sunset"] or "N/A"])
         writer.writerow(["Astro Twilight End", astro["astronomical_twilight_end"] or "N/A", "Astro Twilight Start", astro["astronomical_twilight_start"] or "N/A"])
@@ -210,10 +223,10 @@ def render_report_pdf(report: Dict[str, Any]) -> bytes:
     body_style = ParagraphStyle("StellarisBody", parent=styles["Normal"], fontSize=9, leading=13)
 
     story: List[Any] = [
-        Paragraph(report["title"], title_style),
+        Paragraph(escape(report["title"]), title_style),
         Spacer(1, 6),
         Paragraph(
-            f"<b>Location:</b> {report['location']} "
+            f"<b>Location:</b> {escape(report['location'])} "
             f"({report['coordinates']['latitude']:.4f}, {report['coordinates']['longitude']:.4f}, {report['coordinates']['elevation_m']} m)<br/>"
             f"<b>Timezone:</b> {report['timezone']} | <b>Generated (UTC):</b> {report['generated_at']}<br/>"
             f"<b>Range:</b> {report['date_range']['start']} to {report['date_range']['end']}",
@@ -222,79 +235,82 @@ def render_report_pdf(report: Dict[str, Any]) -> bytes:
         Spacer(1, 10),
         Paragraph(
             "<i>Scientific Note: TSL2591 readings represent local ambient illuminance (lux), not calibrated astronomical "
-            "sky brightness. AQI/PM2.5 are environmental particulate indicators, and OpenCV cloud percentages are indicative image estimates.</i>",
+            "sky brightness. AQI/PM2.5 are environmental particulate indicators, and OpenCV masks show bright image regions, not measured cloud cover.</i>",
             body_style,
         ),
         Spacer(1, 10),
     ]
 
-    # Sensor table
-    story.append(Paragraph(f"Ambient Light Sensor Readings ({len(report['sensor_readings'])} records)", h2_style))
-    if report["sensor_readings"]:
-        s_data = [["Device ID", "Lux", "Status", "Timestamp (UTC)"]] + [
-            [r["device_id"], f"{r['lux']:.3f}", r["sensor_status"], r["recorded_at"][:19]]
-            for r in report["sensor_readings"][:25]
-        ]
-        t = Table(s_data, colWidths=[110, 80, 80, 210])
-        t.setStyle(TableStyle([
-            ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#1e293b")),
-            ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
-            ("FONTSIZE", (0, 0), (-1, -1), 8),
-            ("GRID", (0, 0), (-1, -1), 0.4, colors.HexColor("#cbd5e1")),
-        ]))
-        story.append(t)
-    else:
-        story.append(Paragraph("No real ESP32 sensor readings available in this range.", body_style))
-
-    # Air quality table
-    story.append(Paragraph(f"Air Quality Records ({len(report['air_quality_records'])} records)", h2_style))
-    if report["air_quality_records"]:
-        a_data = [["Location", "AQI", "Category", "PM2.5", "Source / Mode", "Timestamp"]] + [
-            [
-                r["location"][:22],
-                str(r["aqi"]) if r["aqi"] is not None else "N/A",
-                r["aqi_category"],
-                f"{r['pm25']:.1f}" if r["pm25"] is not None else "N/A",
-                f"{r['source_name'][:20]} ({r['data_mode']})",
-                r["recorded_at"][:19],
+    if report["included"]["sensor_readings"]:
+        # Sensor table
+        story.append(Paragraph(f"Ambient Light Sensor Readings ({len(report['sensor_readings'])} records)", h2_style))
+        if report["sensor_readings"]:
+            s_data = [["Device ID", "Lux", "Status", "Timestamp (UTC)"]] + [
+                [r["device_id"], f"{r['lux']:.3f}", r["sensor_status"], r["recorded_at"][:19]]
+                for r in report["sensor_readings"]
             ]
-            for r in report["air_quality_records"][:20]
-        ]
-        t = Table(a_data, colWidths=[90, 45, 70, 50, 125, 100])
-        t.setStyle(TableStyle([
-            ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#1e293b")),
-            ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
-            ("FONTSIZE", (0, 0), (-1, -1), 8),
-            ("GRID", (0, 0), (-1, -1), 0.4, colors.HexColor("#cbd5e1")),
-        ]))
-        story.append(t)
-    else:
-        story.append(Paragraph("No air quality records stored in this range.", body_style))
+            t = Table(s_data, repeatRows=1, colWidths=[110, 80, 80, 210])
+            t.setStyle(TableStyle([
+                ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#1e293b")),
+                ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
+                ("FONTSIZE", (0, 0), (-1, -1), 8),
+                ("GRID", (0, 0), (-1, -1), 0.4, colors.HexColor("#cbd5e1")),
+            ]))
+            story.append(t)
+        else:
+            story.append(Paragraph("No real ESP32 sensor readings available in this range.", body_style))
 
-    # Sky analysis table
-    story.append(Paragraph(f"Sky Image Analyses ({len(report['sky_analyses'])} records)", h2_style))
-    if report["sky_analyses"]:
-        k_data = [["Filename", "Brightness", "Contrast", "Est. Cloud %", "Candidates", "Analyzed At"]] + [
-            [
-                r["filename"][:22],
-                f"{r['brightness_pct']:.1f}%",
-                f"{r['rms_contrast']:.1f}",
-                f"{r['estimated_cloud_cover_pct']:.1f}%" if r["estimated_cloud_cover_pct"] is not None else "N/A",
-                str(r["bright_point_candidates"]),
-                r["analyzed_at"][:19],
+    if report["included"]["air_quality_records"]:
+        # Air quality table
+        story.append(Paragraph(f"Air Quality Records ({len(report['air_quality_records'])} records)", h2_style))
+        if report["air_quality_records"]:
+            a_data = [["Location", "AQI", "Category", "PM2.5", "Source / Mode", "Timestamp"]] + [
+                [
+                    r["location"][:22],
+                    str(r["aqi"]) if r["aqi"] is not None else "N/A",
+                    r["aqi_category"],
+                    f"{r['pm25']:.1f}" if r["pm25"] is not None else "N/A",
+                    f"{r['source_name'][:20]} ({r['data_mode']})",
+                    r["recorded_at"][:19],
+                ]
+                for r in report["air_quality_records"]
             ]
-            for r in report["sky_analyses"][:15]
-        ]
-        t = Table(k_data, colWidths=[110, 65, 65, 75, 65, 100])
-        t.setStyle(TableStyle([
-            ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#1e293b")),
-            ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
-            ("FONTSIZE", (0, 0), (-1, -1), 8),
-            ("GRID", (0, 0), (-1, -1), 0.4, colors.HexColor("#cbd5e1")),
-        ]))
-        story.append(t)
-    else:
-        story.append(Paragraph("No sky image analyses stored in this range.", body_style))
+            t = Table(a_data, repeatRows=1, colWidths=[90, 45, 70, 50, 125, 100])
+            t.setStyle(TableStyle([
+                ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#1e293b")),
+                ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
+                ("FONTSIZE", (0, 0), (-1, -1), 8),
+                ("GRID", (0, 0), (-1, -1), 0.4, colors.HexColor("#cbd5e1")),
+            ]))
+            story.append(t)
+        else:
+            story.append(Paragraph("No air quality records stored in this range.", body_style))
+
+    if report["included"]["sky_analyses"]:
+        # Sky analysis table
+        story.append(Paragraph(f"Sky Image Analyses ({len(report['sky_analyses'])} records)", h2_style))
+        if report["sky_analyses"]:
+            k_data = [["Filename", "Brightness", "Contrast", "Mask %", "Candidates", "Analyzed At"]] + [
+                [
+                    r["filename"][:22],
+                    f"{r['brightness_pct']:.1f}%",
+                    f"{r['rms_contrast']:.1f}",
+                    f"{r['estimated_cloud_cover_pct']:.1f}%" if r["estimated_cloud_cover_pct"] is not None else "N/A",
+                    str(r["bright_point_candidates"]),
+                    r["analyzed_at"][:19],
+                ]
+                for r in report["sky_analyses"]
+            ]
+            t = Table(k_data, repeatRows=1, colWidths=[110, 65, 65, 75, 65, 100])
+            t.setStyle(TableStyle([
+                ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#1e293b")),
+                ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
+                ("FONTSIZE", (0, 0), (-1, -1), 8),
+                ("GRID", (0, 0), (-1, -1), 0.4, colors.HexColor("#cbd5e1")),
+            ]))
+            story.append(t)
+        else:
+            story.append(Paragraph("No sky image analyses stored in this range.", body_style))
 
     # Astronomy snapshot
     if report.get("astronomy"):
@@ -307,6 +323,7 @@ def render_report_pdf(report: Dict[str, Any]) -> bytes:
                 body_style,
             )
         )
+        story.append(Paragraph("Calculated for " + astro["observation_time_local"], body_style))
         p_data = [["Object", "Altitude", "Azimuth", "Compass", "Distance (AU)"]] + [
             [o["name"], f"{o['altitude_deg']:.2f}°", f"{o['azimuth_deg']:.2f}°", o["compass_dir"], str(o["distance_au"])]
             for o in astro["all_objects"]

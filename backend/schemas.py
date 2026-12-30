@@ -1,8 +1,8 @@
 """Pydantic request and response schemas for STELLARIS APIs."""
 
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, List, Optional
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 
 # --- Devices ---
@@ -55,13 +55,22 @@ class SensorReadingIn(BaseModel):
     timestamp: Optional[datetime] = None
     is_simulated: bool = False
 
+    @model_validator(mode="after")
+    def validate_packet(self):
+        from backend.utils.validators import ensure_utc
+        if self.sensor_status == "demo" and not self.is_simulated:
+            raise ValueError("Demo packets must be marked simulated.")
+        if self.timestamp and ensure_utc(self.timestamp) > datetime.now(timezone.utc) + timedelta(seconds=30):
+            raise ValueError("Sensor timestamp is in the future. Check the device clock.")
+        return self
+
     @field_validator("sensor_status")
     @classmethod
     def validate_status(cls, v: str) -> str:
         allowed = {"ok", "saturated", "low_signal", "error", "demo"}
         cleaned = v.strip().lower()
         if cleaned not in allowed:
-            return "ok"
+            raise ValueError("Unsupported sensor status")
         return cleaned
 
 
@@ -175,7 +184,7 @@ class AstronomyConditionsOut(BaseModel):
 
 # --- Observation Planner ---
 class ObservationPlanRequest(BaseModel):
-    location: Optional[str] = None
+    location: Optional[str] = Field(default=None, min_length=1, max_length=160)
     latitude: Optional[float] = Field(default=None, ge=-90.0, le=90.0)
     longitude: Optional[float] = Field(default=None, ge=-180.0, le=180.0)
     elevation_m: Optional[float] = Field(default=None, ge=-500.0, le=9000.0)
@@ -208,7 +217,16 @@ class AppSettingsUpdate(BaseModel):
     latitude: Optional[float] = Field(default=None, ge=-90.0, le=90.0)
     longitude: Optional[float] = Field(default=None, ge=-180.0, le=180.0)
     elevation_m: Optional[float] = Field(default=None, ge=-500.0, le=9000.0)
-    timezone: Optional[str] = Field(default=None, max_length=64)
+    timezone: Optional[str] = Field(default=None, min_length=1, max_length=64)
+
+    @field_validator("timezone")
+    @classmethod
+    def valid_timezone(cls, value):
+        from backend.utils.validators import parse_timezone
+        if value is not None:
+            parse_timezone(value)
+        return value
+
     date_format: Optional[str] = Field(default=None, max_length=32)
     time_format: Optional[str] = Field(default=None, pattern=r"^(12h|24h)$")
     lux_unit: Optional[str] = Field(default=None, max_length=16)

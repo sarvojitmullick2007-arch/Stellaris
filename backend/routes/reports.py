@@ -2,13 +2,13 @@
 
 from datetime import datetime
 from typing import Optional
-from fastapi import APIRouter, Depends, Response
+from fastapi import HTTPException, APIRouter, Depends, Response
 from sqlalchemy.orm import Session
 
 from backend.database import get_db
 from backend.models import AppSettings
 from backend.services.report_service import collect_report_data, render_report_csv, render_report_pdf
-from backend.utils.validators import ensure_utc
+from backend.utils.validators import site_utc
 
 router = APIRouter(prefix="/api/reports", tags=["Reports"])
 
@@ -30,20 +30,27 @@ def _build_report(
     elev = cfg.elevation_m if cfg else 920.0
     tz = cfg.timezone if cfg else "Asia/Kolkata"
 
-    return collect_report_data(
-        db=db,
-        location=loc,
-        latitude=lat,
-        longitude=lon,
-        elevation_m=elev,
-        timezone_name=tz,
-        start_time=ensure_utc(start_time),
-        end_time=ensure_utc(end_time),
-        include_sensors=include_sensors,
-        include_air_quality=include_air_quality,
-        include_sky_images=include_sky_images,
-        include_astronomy=include_astronomy,
-    )
+    try:
+        start = site_utc(start_time, tz)
+        end = site_utc(end_time, tz)
+        if start and end and start > end:
+            raise ValueError("Start time must precede end time.")
+        return collect_report_data(
+            db=db,
+            location=loc,
+            latitude=lat,
+            longitude=lon,
+            elevation_m=elev,
+            timezone_name=tz,
+            start_time=start,
+            end_time=end,
+            include_sensors=include_sensors,
+            include_air_quality=include_air_quality,
+            include_sky_images=include_sky_images,
+            include_astronomy=include_astronomy,
+        )
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from exc
 
 
 @router.get("/preview")

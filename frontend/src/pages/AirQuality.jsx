@@ -52,7 +52,7 @@ export default function AirQuality() {
     try {
       const res = await api.refreshAqi(settings?.cpcb_city || '');
       setCurrent(res);
-      await loadAqi();
+      setHistory((await api.getAqiHistory('', 100)).records || []);
       notify(res.status_message || 'Air quality provider queried.', res.data_mode === 'unavailable' ? 'info' : 'success');
     } catch (err) {
       notify(err.message, 'error');
@@ -161,7 +161,7 @@ export default function AirQuality() {
         <StatCard
           title="Last Updated"
           accent="slate"
-          value={current?.recorded_at ? new Date(current.recorded_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '—'}
+          value={current?.recorded_at ? new Date(current.recorded_at).toLocaleTimeString([], { timeZone: settings?.timezone, hour: '2-digit', minute: '2-digit' }) : '—'}
           subtitle={current?.recorded_at ? formatTimestamp(current.recorded_at) : 'No stored timestamp'}
           footer={`Provider: ${current?.source_name || 'Unavailable'}`}
         />
@@ -178,7 +178,7 @@ export default function AirQuality() {
           </div>
           <InteractiveLineChart
             data={history.map((r) => ({
-              label: new Date(r.recorded_at).toLocaleDateString([], { month: 'short', day: 'numeric', hour: '2-digit' }),
+              label: new Date(r.recorded_at).toLocaleDateString([], { timeZone: settings?.timezone, month: 'short', day: 'numeric', hour: '2-digit' }),
               aqi: r.aqi,
             }))}
             xKey="label"
@@ -196,7 +196,7 @@ export default function AirQuality() {
           </div>
           <InteractiveLineChart
             data={history.map((r) => ({
-              label: new Date(r.recorded_at).toLocaleDateString([], { month: 'short', day: 'numeric', hour: '2-digit' }),
+              label: new Date(r.recorded_at).toLocaleDateString([], { timeZone: settings?.timezone, month: 'short', day: 'numeric', hour: '2-digit' }),
               pm25: r.pm25,
             }))}
             xKey="label"

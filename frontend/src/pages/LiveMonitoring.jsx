@@ -6,7 +6,7 @@ import { InteractiveLineChart } from '../components/Charts';
 import EmptyState from '../components/EmptyState';
 
 export default function LiveMonitoring() {
-  const { formatTimestamp, lastSensorEvent, notify, refreshConnectionBadge } = useApp();
+  const { settings, formatTimestamp, lastSensorEvent, notify, refreshConnectionBadge } = useApp();
   const [demoMode, setDemoMode] = useState(false);
   const [latest, setLatest] = useState(null);
   const [history, setHistory] = useState([]);
@@ -27,6 +27,8 @@ export default function LiveMonitoring() {
       setHistory(histRes.readings || []);
       setDevices(devRes || []);
     } catch (err) {
+      setLatest({ connection_status: 'unavailable' });
+      setHistory([]);
       notify(err.message || 'Failed to load live sensor telemetry', 'error');
     } finally {
       setLoading(false);
@@ -63,6 +65,7 @@ export default function LiveMonitoring() {
 
   const statusMeta = (() => {
     const s = latest?.connection_status;
+    if (s === 'unavailable') return { cls: 'badge-error', dot: 'dot-error', pulse: false, label: 'Connection unavailable' };
     if (s === 'connected') return { cls: 'badge-success', dot: 'dot-success', pulse: true, label: 'Hardware Live' };
     if (s === 'disconnected') return { cls: 'badge-warning', dot: 'dot-warning', pulse: false, label: 'Disconnected' };
     if (s === 'error') return { cls: 'badge-error', dot: 'dot-error', pulse: false, label: 'Sensor Error' };
@@ -71,6 +74,7 @@ export default function LiveMonitoring() {
   })();
 
   const reading = latest?.reading;
+  const validLux = reading && !['error', 'saturated'].includes(reading.sensor_status);
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
@@ -171,8 +175,8 @@ export default function LiveMonitoring() {
               textShadow: reading ? '0 0 28px rgba(56, 189, 248, 0.32)' : 'none',
             }}
           >
-            {reading ? reading.lux.toFixed(3) : 'No data'}
-            {reading && <span style={{ fontSize: 16, fontWeight: 400, color: '#7dd3fc', marginLeft: 8 }}>lux</span>}
+            {validLux ? reading.lux.toFixed(3) : 'No data'}
+            {validLux && <span style={{ fontSize: 16, fontWeight: 400, color: '#7dd3fc', marginLeft: 8 }}>lux</span>}
           </div>
           <div style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
             {reading
@@ -234,14 +238,14 @@ export default function LiveMonitoring() {
           <div>
             <div className="card-title">Live Illuminance Telemetry Stream (lux)</div>
             <div className="card-subtitle">
-              {history.length} packet(s) plotted · Ingestion endpoint <span className="mono">POST /api/sensors/readings</span>
+              {history.length} packet(s) received · Ingestion endpoint <span className="mono">POST /api/sensors/readings</span>
             </div>
           </div>
         </div>
         {history.length > 0 ? (
           <InteractiveLineChart
-            data={history.map((r) => ({
-              label: new Date(r.recorded_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }),
+            data={history.filter(r => !['error', 'saturated'].includes(r.sensor_status)).map((r) => ({
+              label: new Date(r.recorded_at).toLocaleTimeString([], { timeZone: settings?.timezone, hour: '2-digit', minute: '2-digit', second: '2-digit' }),
               lux: r.lux,
             }))}
             xKey="label"
@@ -284,7 +288,7 @@ export default function LiveMonitoring() {
                   <tr key={r.id}>
                     <td className="mono">{formatTimestamp(r.recorded_at)}</td>
                     <td className="mono">{r.device_id}</td>
-                    <td className="mono" style={{ color: '#7dd3fc' }}><strong>{r.lux.toFixed(3)}</strong></td>
+                    <td className="mono" style={{ color: '#7dd3fc' }}><strong>{['error', 'saturated'].includes(r.sensor_status) ? 'Unavailable' : r.lux.toFixed(3)}</strong></td>
                     <td>{r.sensor_status}</td>
                     <td>
                       <span className={`badge ${r.is_simulated ? 'badge-violet' : 'badge-success'}`}>

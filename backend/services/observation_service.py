@@ -5,11 +5,13 @@ import json
 from typing import Any, Dict, List, Optional
 from sqlalchemy.orm import Session
 
-from backend.models import AirQualityReading, ObservationSummary, SensorReading, SkyImageAnalysis
+from backend.models import ObservationSummary, SkyImageAnalysis
 from backend.schemas import ObservationPlanRequest
 from backend.services.astronomy_service import compute_astronomy_conditions
+from backend.services.air_quality_service import get_latest_cached_aqi
+from backend.services.image_analysis_service import CONFIRMED_SKY
 from backend.services.sensor_service import get_latest_sensor_state
-from backend.utils.validators import ensure_utc
+from backend.utils.validators import ensure_utc, site_utc
 
 
 def generate_observation_plan(
@@ -27,7 +29,11 @@ def generate_observation_plan(
     lon = req.longitude if req.longitude is not None else default_lon
     elev = req.elevation_m if req.elevation_m is not None else default_elev
     tz = req.timezone or default_tz
-    obs_time = ensure_utc(req.observation_time) or datetime.now(timezone.utc)
+    if (req.latitude is None) != (req.longitude is None):
+        raise ValueError("Supply both latitude and longitude.")
+    if not location.strip():
+        raise ValueError("Enter a location name.")
+    obs_time = site_utc(req.observation_time, tz) or datetime.now(timezone.utc)
 
     astro = compute_astronomy_conditions(
         latitude=lat,
@@ -40,8 +46,14 @@ def generate_observation_plan(
     )
 
     sensor_state = get_latest_sensor_state(db, include_simulated=False)
-    latest_aqi = db.query(AirQualityReading).order_by(AirQualityReading.recorded_at.desc()).first()
-    latest_sky = db.query(SkyImageAnalysis).order_by(SkyImageAnalysis.analyzed_at.desc()).first()
+    # A custom site cannot inherit readings from an unrelated station.
+    if (lat, lon) != (default_lat, default_lon) and sensor_state["reading"]:
+        if (sensor_state["reading"].get("location") or "").casefold() != location.casefold():
+            sensor_state = {"available": False, "reading": None, "connection_status": "awaiting_data"}
+    latest_aqi = get_latest_cached_aqi(db, location)
+    latest_sky = (db.query(SkyImageAnalysis)
+                  .filter(SkyImageAnalysis.location == location, SkyImageAnalysis.saved_to_history.is_(True))
+                  .order_by(SkyImageAnalysis.analyzed_at.desc()).first())
 
     factors: List[Dict[str, str]] = []
     data_sources: Dict[str, Any] = {}
@@ -113,7 +125,7 @@ def generate_observation_plan(
 
     # 3. Ambient light sensor (TSL2591)
     ambient_lux: Optional[float] = None
-    if sensor_state["available"] and sensor_state["reading"]:
+    if sensor_state["connection_status"] == "connected" and sensor_state["reading"]["sensor_status"] == "ok":
         ambient_lux = float(sensor_state["reading"]["lux"])
         data_sources["ambient_light"] = (
             f"ESP32 + TSL2591 ({sensor_state['reading']['device_id']}, {sensor_state['connection_status']})"
@@ -141,7 +153,7 @@ def generate_observation_plan(
         factors.append({
             "category": "Ambient Light (TSL2591)",
             "status": "unavailable",
-            "detail": "Ambient light sensor data unavailable (awaiting ESP32 + TSL2591 connection).",
+            "detail": "No current, valid ESP32 light reading.",
         })
 
     # 4. Air Quality (CPCB / Open-Meteo / Manual)
@@ -180,33 +192,33 @@ def generate_observation_plan(
 
     # 5. Sky image analysis (OpenCV)
     cloud_pct: Optional[float] = None
-    if latest_sky and latest_sky.estimated_cloud_cover_pct is not None:
+    if latest_sky and latest_sky.cloud_method.startswith(CONFIRMED_SKY) and latest_sky.estimated_cloud_cover_pct is not None:
         cloud_pct = float(latest_sky.estimated_cloud_cover_pct)
         data_sources["sky_image"] = f"OpenCV Analysis (#{latest_sky.id}, {latest_sky.filename})"
         if cloud_pct <= 20.0:
             factors.append({
                 "category": "Sky Image Analysis (Indicative)",
                 "status": "good",
-                "detail": f"Latest uploaded sky image shows low estimated cloud-like cover ({cloud_pct:.1f}%).",
+                "detail": f"Small diffuse bright mask ({cloud_pct:.1f}%). Cloud cover is unverified.",
             })
         elif cloud_pct <= 55.0:
             factors.append({
                 "category": "Sky Image Analysis (Indicative)",
                 "status": "caution",
-                "detail": f"Latest sky image indicates partial cloud-like regions ({cloud_pct:.1f}% estimated).",
+                "detail": f"Partial diffuse bright mask ({cloud_pct:.1f}%). Cloud cover is unverified.",
             })
         else:
             factors.append({
                 "category": "Sky Image Analysis (Indicative)",
                 "status": "warning",
-                "detail": f"Latest sky image indicates heavy cloud-like coverage ({cloud_pct:.1f}% estimated).",
+                "detail": f"Large diffuse bright mask ({cloud_pct:.1f}%). Cloud cover is unverified.",
             })
     else:
         data_sources["sky_image"] = "Unavailable"
         factors.append({
             "category": "Sky Image Analysis (Indicative)",
             "status": "unavailable",
-            "detail": "Cloud estimate unavailable (no night-sky photograph analyzed yet).",
+            "detail": "No suitable confirmed night-sky image. Unverified frames are excluded.",
         })
 
     # Indicative Observation Index — only computed when target + at least 2 environmental/sky inputs exist
@@ -218,7 +230,7 @@ def generate_observation_plan(
         "Lunar Factor (15%, reduced when Moon > 0° and high illumination), "
         "Ambient Lux Factor (15%, <=1 lux = 100, >=50 lux = 0), "
         "AQI Indicator (10%, AQI 0 = 100, AQI >= 350 = 0), "
-        "Image Cloud Estimate (10%, 0% cloud = 100, 100% cloud = 0). "
+        "Image brightness mask (10%, 0% masked = 100, 100% masked = 0). "
         "Requires target calculation plus >= 2 environmental/image inputs; missing inputs are excluded and remaining weights renormalized."
     )
 
@@ -302,6 +314,12 @@ def generate_observation_plan(
         "indicative_index": indicative_index,
         "is_indicative_estimate": True,
         "formula_documentation": formula_doc,
+        "source_details": {
+            "sensor": sensor_state,
+            "air_quality": {"data_mode": "manual" if latest_aqi.data_mode == "manual" else "cached",
+                            "recorded_at": ensure_utc(latest_aqi.recorded_at)} if latest_aqi else None,
+            "sky": {"analyzed_at": ensure_utc(latest_sky.analyzed_at)} if latest_sky else None,
+        },
         "metrics": {
             "ambient_lux": ambient_lux,
             "aqi": aqi_val,
