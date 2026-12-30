@@ -19,31 +19,9 @@ import { api } from '../api/client';
 import { useApp } from '../context/AppContext';
 import WeatherQuality from '../components/WeatherQuality';
 import EmptyState from '../components/EmptyState';
+import SolarSystem from '../components/SolarSystem';
 
 const OBJECTS = ['Moon', 'Mercury', 'Venus', 'Mars', 'Jupiter', 'Saturn', 'Uranus', 'Neptune', 'Sun'];
-
-function PlannerHeroIllustration() {
-  return (
-    <svg viewBox="0 0 340 200" style={{ width: '100%', maxWidth: 310, display: 'block', margin: '0 auto' }} aria-hidden="true">
-      <defs>
-        <linearGradient id="plannerArc" x1="0%" y1="0%" x2="100%" y2="0%">
-          <stop offset="0%" stopColor="#38bdf8" stopOpacity="0.15" />
-          <stop offset="50%" stopColor="#38bdf8" stopOpacity="0.8" />
-          <stop offset="100%" stopColor="#a78bfa" stopOpacity="0.25" />
-        </linearGradient>
-      </defs>
-      <line x1="20" y1="165" x2="320" y2="165" stroke="rgba(148, 163, 184, 0.28)" strokeWidth="1.2" strokeDasharray="4 4" />
-      <path d="M 42 165 A 128 120 0 0 1 298 165" fill="none" stroke="url(#plannerArc)" strokeWidth="2.5" />
-      <path d="M 74 165 A 96 86 0 0 1 266 165" fill="none" stroke="rgba(167, 139, 250, 0.32)" strokeWidth="1.2" strokeDasharray="3 4" />
-      <circle cx="170" cy="45" r="7" fill="#38bdf8" />
-      <circle cx="170" cy="45" r="15" fill="#38bdf8" fillOpacity="0.18" />
-      <circle cx="244" cy="96" r="11" fill="#1e293b" stroke="#a78bfa" strokeWidth="1.5" />
-      <circle cx="96" cy="108" r="3" fill="#38bdf8" />
-      <circle cx="282" cy="54" r="2" fill="#e0f2fe" fillOpacity="0.65" />
-      <circle cx="62" cy="60" r="2" fill="#93c5fd" fillOpacity="0.55" />
-    </svg>
-  );
-}
 
 export default function ObservationPlanner() {
   const { settings, formatTimestamp, notify } = useApp();
@@ -173,7 +151,7 @@ export default function ObservationPlanner() {
               cloud-cover estimates, and Skyfield DE421 celestial coordinates into one transparent session brief.
             </p>
           </div>
-          <PlannerHeroIllustration />
+          <SolarSystem />
         </div>
       </section>
 

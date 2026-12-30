@@ -6,13 +6,8 @@ import TelescopeScene from '../components/TelescopeScene';
 
 gsap.registerPlugin(ScrollTrigger);
 
-function StellarisEmblem({ size = 20 }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 28 28" fill="none" aria-hidden="true">
-      <circle cx="14" cy="14" r="10.5" stroke="rgba(226, 232, 240, 0.55)" strokeWidth="0.9" />
-      <path d="M14 4.5 L15.6 12.4 L23.5 14 L15.6 15.6 L14 23.5 L12.4 15.6 L4.5 14 L12.4 12.4 Z" fill="#f8fafc" fillOpacity="0.9" />
-    </svg>
-  );
+function StellarisEmblem({ size = 36 }) {
+  return <img src="/stellaris.svg" width={size} height={size} alt="" aria-hidden="true" />;
 }
 
 export default function LandingPage({ onGetStarted }) {
@@ -361,7 +356,7 @@ export default function LandingPage({ onGetStarted }) {
       {/* Minimal Transparent Navigation Bar */}
       <header className={`stellar-nav ${scrolled ? 'scrolled' : ''}`}>
         <button className="stellar-logo-btn" onClick={() => scrollTo('home')} aria-label="STELLARIS Home">
-          <StellarisEmblem size={21} />
+          <StellarisEmblem size={36} />
           <span className="stellar-logo-text">STELLARIS</span>
         </button>
 
@@ -501,7 +496,7 @@ export default function LandingPage({ onGetStarted }) {
 
       <footer className="stellar-footer">
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <StellarisEmblem size={16} />
+          <StellarisEmblem size={28} />
           <span className="stellar-logo-text" style={{ fontSize: 12 }}>STELLARIS</span>
           <span className="serif-italic" style={{ fontSize: 15, color: 'rgba(203, 213, 225, 0.72)' }}>
             — Into the Infinity.

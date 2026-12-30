@@ -66,15 +66,6 @@ function PlanetIllustration({ name, size = 44 }) {
 function LunarPortrait() {
   return (
     <div className="lunar-portrait" aria-hidden="true">
-      <svg viewBox="-200 -122 400 244" fill="none">
-        <circle r="112" stroke="currentColor" opacity=".23" />
-        <circle r="108" stroke="currentColor" strokeWidth="4" strokeDasharray=".8 4.855" opacity=".47" />
-        <path d="M-128 0h28m200 0h28M0-121v20m0 202v20" stroke="var(--accent)" />
-        <g className="lunar-marker">
-          <circle r="112" stroke="var(--accent)" strokeDasharray="46 660" opacity=".65" />
-          <circle cx="112" r="3" fill="var(--accent-hover)" />
-        </g>
-      </svg>
       <img src="/lunar-portrait.jpg" width="730" height="730" alt="" />
     </div>
   );
