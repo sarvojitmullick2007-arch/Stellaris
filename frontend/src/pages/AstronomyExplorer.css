@@ -1,4 +1,4 @@
-﻿.explorer {
+.explorer {
   container: explorer / inline-size;
   display: flex;
   flex-direction: column;
@@ -61,4 +61,292 @@
 @container explorer (width < 460px) {
   .explorer .hero-identity { letter-spacing: .08em; }
   .explorer .hero-identity::after { display: none; }
+}
+
+/* ============================================================================
+   24-Hour Altitude Ephemeris — Observatory Chart Styling
+   ============================================================================ */
+
+.ephem-card {
+  position: relative;
+  border-radius: 14px;
+  padding: 26px 28px 20px;
+  background:
+    radial-gradient(ellipse 68% 48% at 50% 0%, rgba(30, 48, 86, 0.22) 0%, rgba(6, 10, 20, 0) 72%),
+    linear-gradient(180deg, rgba(6, 9, 17, 0.96) 0%, rgba(4, 6, 12, 0.98) 100%);
+  border: 1px solid rgba(148, 178, 224, 0.11);
+  box-shadow:
+    0 24px 60px -30px rgba(0, 0, 0, 0.85),
+    inset 0 1px 0 rgba(226, 238, 255, 0.04);
+}
+
+.ephem-empty {
+  min-height: 280px;
+  display: grid;
+  place-items: center;
+  color: rgba(148, 163, 184, 0.65);
+  font-size: 13px;
+}
+
+.ephem-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 20px;
+  flex-wrap: wrap;
+  margin-bottom: 22px;
+}
+
+.ephem-heading {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.ephem-eyebrow {
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: rgba(148, 178, 224, 0.62);
+}
+
+.ephem-title {
+  font-family: var(--display);
+  font-size: clamp(17px, 1.8vw, 21px);
+  font-weight: 500;
+  letter-spacing: -0.015em;
+  color: #f1f5f9;
+  line-height: 1.25;
+}
+
+.ephem-title span {
+  color: #67e8f9;
+}
+
+.ephem-subtitle {
+  font-size: 12.5px;
+  color: rgba(148, 163, 184, 0.72);
+  font-weight: 400;
+}
+
+.ephem-header-right {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 12px;
+}
+
+.ephem-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-family: var(--mono);
+  font-size: 10.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 1px solid rgba(148, 178, 224, 0.16);
+  background: rgba(12, 19, 36, 0.55);
+  color: rgba(203, 213, 225, 0.85);
+}
+
+.ephem-status-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #a78bfa;
+  box-shadow: 0 0 8px rgba(167, 139, 250, 0.7);
+}
+
+.ephem-status.is-twilight .ephem-status-dot {
+  background: #e8b86d;
+  box-shadow: 0 0 8px rgba(232, 184, 109, 0.65);
+}
+
+.ephem-legend {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.ephem-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: rgba(226, 232, 240, 0.82);
+  font-size: 12px;
+  font-weight: 500;
+  transition: opacity 160ms ease, border-color 160ms ease, background 160ms ease;
+}
+
+.ephem-legend-item:hover,
+.ephem-legend-item.is-focus {
+  border-color: rgba(148, 178, 224, 0.22);
+  background: rgba(18, 28, 52, 0.45);
+}
+
+.ephem-legend-item.is-dim {
+  opacity: 0.36;
+}
+
+.ephem-legend-swatch {
+  width: 14px;
+  height: 2px;
+  border-radius: 999px;
+  display: inline-block;
+}
+
+.ephem-plot-wrap {
+  position: relative;
+  width: 100%;
+}
+
+.ephem-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.ephem-tooltip {
+  position: absolute;
+  top: 22px;
+  z-index: 6;
+  min-width: 210px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: rgba(6, 10, 20, 0.92);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(148, 178, 224, 0.22);
+  box-shadow: 0 18px 42px -12px rgba(0, 0, 0, 0.82);
+  pointer-events: none;
+}
+
+.ephem-tooltip-time {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 600;
+  color: #f8fafc;
+  padding-bottom: 8px;
+  margin-bottom: 8px;
+  border-bottom: 1px solid rgba(148, 178, 224, 0.12);
+}
+
+.ephem-tooltip-tz {
+  font-weight: 400;
+  color: rgba(148, 163, 184, 0.72);
+  font-size: 10px;
+}
+
+.ephem-tooltip-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.ephem-tooltip-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+  font-size: 12px;
+}
+
+.ephem-tooltip-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: rgba(203, 213, 225, 0.86);
+}
+
+.ephem-tooltip-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.ephem-tooltip-val {
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 500;
+  color: #f8fafc;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.ephem-tooltip-val small {
+  font-size: 9.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-weight: 500;
+}
+
+.ephem-tooltip-val small.is-up {
+  color: rgba(118, 199, 161, 0.82);
+}
+
+.ephem-tooltip-val small.is-down {
+  color: rgba(148, 163, 184, 0.56);
+}
+
+.ephem-footer {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid rgba(148, 178, 224, 0.09);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 28px;
+}
+
+.ephem-stat {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11.5px;
+  color: rgba(148, 163, 184, 0.72);
+}
+
+.ephem-stat-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+}
+
+.ephem-stat-name {
+  color: rgba(226, 232, 240, 0.84);
+  font-weight: 500;
+}
+
+.ephem-stat-val {
+  color: rgba(203, 213, 225, 0.76);
+}
+
+.ephem-stat-peak {
+  color: rgba(148, 163, 184, 0.54);
+  font-size: 10.5px;
+}
+
+@container explorer (width < 700px) {
+  .ephem-card {
+    padding: 20px 16px 16px;
+  }
+  .ephem-header-right {
+    align-items: flex-start;
+  }
+  .ephem-tooltip {
+    position: static;
+    margin-top: 10px;
+    width: 100%;
+  }
 }
