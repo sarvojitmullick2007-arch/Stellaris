@@ -43,7 +43,7 @@ export default function Overview() {
   }, [loadOverview, target, settings]);
 
   useEffect(() => {
-    if (lastSensorEvent && !lastSensorEvent.is_simulated) {
+    if (lastSensorEvent) {
       loadOverview(target);
     }
   }, [lastSensorEvent, loadOverview, target]);

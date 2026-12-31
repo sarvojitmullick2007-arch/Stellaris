@@ -8,16 +8,26 @@ from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
 
 from backend.database import get_db
-from backend.schemas import SensorReadingIn, SensorReadingOut
+from backend.schemas import SensorHeartbeatIn, SensorReadingIn, SensorReadingOut
 from backend.services.sensor_service import (
+    get_dashboard_sensor_state,
     get_latest_sensor_state,
     get_sensor_history,
+    hardware_connection,
+    ingest_hardware_heartbeat,
     ingest_sensor_reading,
 )
 from backend.utils.validators import ensure_utc
 from backend.utils.ws_manager import ws_manager
 
 router = APIRouter(prefix="/api/sensors", tags=["Sensors"])
+
+
+@router.post("/heartbeat", status_code=204)
+def receive_hardware_heartbeat(payload: SensorHeartbeatIn, db: Session = Depends(get_db)):
+    """Verify ESP32 communication without treating its digital input as a light reading."""
+    ingest_hardware_heartbeat(db, payload)
+    return None
 
 
 @router.post("/readings", response_model=SensorReadingOut, status_code=201)
@@ -36,6 +46,7 @@ async def submit_sensor_reading(payload: SensorReadingIn, db: Session = Depends(
         sensor_status=reading.sensor_status,
         location=reading.location,
         is_simulated=reading.is_simulated,
+        source_tag=reading.source_tag,
         recorded_at=ensure_utc(reading.recorded_at),
     )
     await ws_manager.broadcast_json({"event": "sensor_reading", "data": out.model_dump(mode="json")})
@@ -49,6 +60,9 @@ def read_latest_sensor(
     db: Session = Depends(get_db),
 ):
     """Get latest ambient light reading and true hardware connection state."""
+    connected, _ = hardware_connection(db, device_id)
+    if connected:
+        return get_dashboard_sensor_state(db, device_id=device_id)
     return get_latest_sensor_state(db, device_id=device_id, include_simulated=include_simulated)
 
 
@@ -63,18 +77,20 @@ def read_sensor_history(
     db: Session = Depends(get_db),
 ):
     """Retrieve historical ambient light readings stored in SQLite."""
+    connected, hardware_id = hardware_connection(db, device_id)
     rows = get_sensor_history(
         db,
-        device_id=device_id,
+        device_id=hardware_id if connected else device_id,
         hours=hours,
         limit=limit,
-        include_simulated=include_simulated,
+        include_simulated=connected or include_simulated,
+        simulated_only=connected,
         start_time=ensure_utc(start_time),
         end_time=ensure_utc(end_time),
     )
     return {
         "count": len(rows),
-        "include_simulated": include_simulated,
+        "include_simulated": connected or include_simulated,
         "readings": [
             {
                 "id": r.id,
@@ -88,6 +104,7 @@ def read_sensor_history(
                 "sensor_status": r.sensor_status,
                 "location": r.location,
                 "is_simulated": r.is_simulated,
+                "source_tag": r.source_tag,
                 "recorded_at": ensure_utc(r.recorded_at).isoformat(),
             }
             for r in rows
@@ -128,6 +145,7 @@ async def generate_simulated_sample(
         sensor_status=reading.sensor_status,
         location=reading.location,
         is_simulated=True,
+        source_tag=reading.source_tag,
         recorded_at=ensure_utc(reading.recorded_at),
     )
     await ws_manager.broadcast_json({"event": "sensor_reading", "data": out.model_dump(mode="json")})

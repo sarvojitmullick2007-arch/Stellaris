@@ -86,9 +86,16 @@ class SensorReadingOut(BaseModel):
     sensor_status: str
     location: Optional[str]
     is_simulated: bool
+    source_tag: Optional[str] = None
     recorded_at: datetime
 
     model_config = {"from_attributes": True}
+
+
+class SensorHeartbeatIn(BaseModel):
+    device_id: str = Field(..., min_length=2, max_length=64)
+    signal_high: bool
+    location: Optional[str] = Field(default=None, max_length=160)
 
 
 # --- Air Quality ---

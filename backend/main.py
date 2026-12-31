@@ -2,6 +2,8 @@
 
 from contextlib import asynccontextmanager
 import logging
+import asyncio
+from datetime import datetime, timezone
 from pathlib import Path
 from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
@@ -10,6 +12,7 @@ from fastapi.staticfiles import StaticFiles
 from starlette.concurrency import run_in_threadpool
 
 from backend.config import PROJECT_ROOT, get_settings
+from backend.database import SessionLocal
 from backend.database import init_db
 from backend.routes import (
     air_quality,
@@ -25,6 +28,9 @@ from backend.routes import (
 )
 from backend.utils.ws_manager import ws_manager
 from backend.services.prediction_service import TFLitePredictor
+from backend.services.sensor_service import create_simulated_tsl2591_sample, hardware_connection
+from backend.schemas import SensorReadingOut
+from backend.utils.validators import ensure_utc
 
 logging.basicConfig(
     level=logging.INFO,
@@ -45,10 +51,50 @@ async def lifespan(app: FastAPI):
         app.state.predictor = await run_in_threadpool(TFLitePredictor, MODEL_PATH, MODEL_METADATA_PATH)
     except Exception:
         logger.warning("Prediction model unavailable at startup")
+    sampler_task = asyncio.create_task(_run_hardware_gated_tsl2591_demo())
     try:
         yield
     finally:
+        sampler_task.cancel()
+        try:
+            await sampler_task
+        except asyncio.CancelledError:
+            pass
         app.state.predictor = None
+
+
+async def _run_hardware_gated_tsl2591_demo():
+    """Generate demo samples only while recent real ESP32 communication is present."""
+    while True:
+        db = SessionLocal()
+        try:
+            connected, device_id = hardware_connection(db)
+            if connected and device_id:
+                reading = create_simulated_tsl2591_sample(db, device_id)
+                out = SensorReadingOut(
+                    id=reading.id,
+                    device_id=reading.device_id,
+                    lux=reading.lux,
+                    ir_raw=reading.ir_raw,
+                    full_spectrum_raw=reading.full_spectrum_raw,
+                    visible_raw=reading.visible_raw,
+                    gain=reading.gain,
+                    integration_time_ms=reading.integration_time_ms,
+                    sensor_status=reading.sensor_status,
+                    location=reading.location,
+                    is_simulated=True,
+                    source_tag=reading.source_tag,
+                    recorded_at=ensure_utc(reading.recorded_at),
+                )
+                await ws_manager.broadcast_json({
+                    "event": "sensor_reading",
+                    "data": out.model_dump(mode="json"),
+                })
+        except Exception:
+            logger.exception("Hardware-gated TSL2591 demo sampling failed")
+        finally:
+            db.close()
+        await asyncio.sleep(15)
 
 
 app = FastAPI(

@@ -23,7 +23,7 @@ from backend.services.air_quality_service import get_aqi_history, get_latest_cac
 from backend.services.astronomy_service import compute_astronomy_conditions
 from backend.services.device_service import list_devices
 from backend.services.image_analysis_service import get_sky_history
-from backend.services.sensor_service import get_latest_sensor_state, get_sensor_history
+from backend.services.sensor_service import get_dashboard_sensor_state, get_latest_sensor_state, get_sensor_history, hardware_connection
 from backend.utils.validators import ensure_utc, site_utc, parse_timezone
 
 router = APIRouter(prefix="/api", tags=["Platform"])
@@ -64,8 +64,16 @@ def get_overview_snapshot(
         parse_timezone(tz)
     except ValueError:
         tz = "UTC"
-    sensor_latest = get_latest_sensor_state(db, include_simulated=False)
-    sensor_history = get_sensor_history(db, hours=24, limit=60, include_simulated=False)
+    hardware_active, hardware_id = hardware_connection(db)
+    sensor_latest = get_dashboard_sensor_state(db) if hardware_active else get_latest_sensor_state(db, include_simulated=False)
+    sensor_history = get_sensor_history(
+        db,
+        device_id=hardware_id if hardware_active else None,
+        hours=24,
+        limit=60,
+        include_simulated=hardware_active,
+        simulated_only=hardware_active,
+    )
     devices = list_devices(db)
 
     latest_aqi = get_latest_cached_aqi(db, city)

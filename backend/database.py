@@ -1,7 +1,7 @@
 """SQLite database engine, session factory, and initialization."""
 
 from datetime import datetime, timezone
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, inspect, text
 from sqlalchemy.orm import declarative_base, sessionmaker
 
 from backend.config import get_settings
@@ -34,6 +34,12 @@ def init_db():
     from backend import models  # noqa: F401
 
     Base.metadata.create_all(bind=engine)
+
+    if engine.dialect.name == "sqlite":
+        sensor_columns = {column["name"] for column in inspect(engine).get_columns("sensor_readings")}
+        if "source_tag" not in sensor_columns:
+            with engine.begin() as connection:
+                connection.execute(text("ALTER TABLE sensor_readings ADD COLUMN source_tag VARCHAR(64)"))
 
     db = SessionLocal()
     try:

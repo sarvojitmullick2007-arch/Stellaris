@@ -61,6 +61,7 @@ class SensorReading(Base):
     sensor_status = Column(String(32), nullable=False, default="ok")
     location = Column(String(160), nullable=True)
     is_simulated = Column(Boolean, nullable=False, default=False, index=True)
+    source_tag = Column(String(64), nullable=True, index=True)
     recorded_at = Column(DateTime(timezone=True), nullable=False, default=utc_now, index=True)
     created_at = Column(DateTime(timezone=True), nullable=False, default=utc_now)
 
