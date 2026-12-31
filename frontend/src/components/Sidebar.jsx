@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import Modal from './Modal';
 import {
@@ -45,11 +45,17 @@ const states = {
 
 export function StationStatus() {
   const { espStatus, wsStatus } = useApp();
+  const [simulationActive, setSimulationActive] = useState(false);
+  useEffect(() => {
+    const listener = event => setSimulationActive(event.detail);
+    window.addEventListener('stellaris-simulation', listener);
+    return () => window.removeEventListener('stellaris-simulation', listener);
+  }, []);
   const [label, tone] = states[espStatus] || states.unavailable;
   return (
     <span className="station" title={`Station: ${label} · WebSocket: ${wsStatus}`}>
       <span className={`dot dot-${tone}`} />
-      <span>{label}</span>
+      <span>{simulationActive ? "Simulated readings active" : espStatus === "connected" ? "ESP32 connected" : label}</span>
     </span>
   );
 }
@@ -73,7 +79,7 @@ function NavButton({ item, collapsed, current, onSelect }) {
 }
 
 export default function Sidebar({ collapsed, onClose }) {
-  const { activePage, setActivePage, lastReadingAt, formatTimestamp } = useApp();
+  const { activePage, setActivePage } = useApp();
   const select = (id) => {
     setActivePage(id);
     onClose?.();
@@ -101,9 +107,6 @@ export default function Sidebar({ collapsed, onClose }) {
         <Radio size={18} />
         <div>
           <StationStatus />
-          <div className="reading">{lastReadingAt
-            ? <>Last reading <div className="mono">{formatTimestamp(lastReadingAt)}</div></>
-            : 'No reading available'}</div>
         </div>
       </footer>
     </aside>

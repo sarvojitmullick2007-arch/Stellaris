@@ -71,8 +71,8 @@ def get_overview_snapshot(
         device_id=hardware_id if hardware_active else None,
         hours=24,
         limit=60,
-        include_simulated=hardware_active,
-        simulated_only=hardware_active,
+        include_simulated=False,
+        simulated_only=False,
     )
     devices = list_devices(db)
 

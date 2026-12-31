@@ -1,5 +1,6 @@
 .about-page {
-  max-width: 860px;
+  width: 100%;
+  max-width: 960px;
   margin: 0 auto;
   padding: 24px 8px 48px;
   display: flex;
@@ -10,7 +11,7 @@
 .about-hero {
   position: relative;
   display: grid;
-  grid-template-columns: minmax(0, 1.35fr) minmax(180px, 0.65fr);
+  grid-template-columns: minmax(0, 1.35fr) minmax(220px, 0.85fr);
   align-items: center;
   gap: 32px;
   padding: 28px 0 42px;
@@ -53,23 +54,9 @@
 
 .about-orbit {
   width: 100%;
-  max-width: 210px;
-  margin-left: auto;
+  max-width: 290px;
+  margin: 0 auto;
   display: block;
-}
-
-.about-orbit-ring {
-  transform-origin: 100px 100px;
-  animation: aboutOrbitSpin 52s linear infinite;
-}
-
-@keyframes aboutOrbitSpin {
-  from { transform: rotate(0deg); }
-  to { transform: rotate(360deg); }
-}
-
-.app-shell[data-paused="true"] .about-orbit-ring {
-  animation-play-state: paused;
 }
 
 /* Shared Editorial Band */
@@ -170,7 +157,7 @@
   }
 
   .about-orbit {
-    display: none;
+    max-width: 230px;
   }
 
   .about-band {
@@ -185,8 +172,3 @@
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .about-orbit-ring {
-    animation: none;
-  }
-}

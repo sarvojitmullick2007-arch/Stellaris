@@ -9,11 +9,11 @@
 
 const char* WIFI_SSID = "YOUR_WIFI_SSID";
 const char* WIFI_PASSWORD = "YOUR_WIFI_PASSWORD";
-const char* STELLARIS_ENDPOINT = "http://192.168.1.100:8001/api/sensors/heartbeat";
+const char* STELLARIS_ENDPOINT = "http://192.168.1.100:8000/api/sensors/heartbeat";
 
 const char* DEVICE_ID = "ESP32-OBS-01";
-const char* SITE_LOCATION = "Bengaluru, India";
-const uint8_t DIGITAL_SIGNAL_PIN = 34;
+const char* SITE_LOCATION = "Observation site";
+const uint8_t DIGITAL_SIGNAL_PIN = 27;
 const unsigned long HEARTBEAT_INTERVAL_MS = 10000;
 
 void setup() {

@@ -64,37 +64,9 @@ async def lifespan(app: FastAPI):
 
 
 async def _run_hardware_gated_tsl2591_demo():
-    """Generate demo samples only while recent real ESP32 communication is present."""
+    """Automatic demo generation is disabled. Simulation is requested explicitly."""
     while True:
-        db = SessionLocal()
-        try:
-            connected, device_id = hardware_connection(db)
-            if connected and device_id:
-                reading = create_simulated_tsl2591_sample(db, device_id)
-                out = SensorReadingOut(
-                    id=reading.id,
-                    device_id=reading.device_id,
-                    lux=reading.lux,
-                    ir_raw=reading.ir_raw,
-                    full_spectrum_raw=reading.full_spectrum_raw,
-                    visible_raw=reading.visible_raw,
-                    gain=reading.gain,
-                    integration_time_ms=reading.integration_time_ms,
-                    sensor_status=reading.sensor_status,
-                    location=reading.location,
-                    is_simulated=True,
-                    source_tag=reading.source_tag,
-                    recorded_at=ensure_utc(reading.recorded_at),
-                )
-                await ws_manager.broadcast_json({
-                    "event": "sensor_reading",
-                    "data": out.model_dump(mode="json"),
-                })
-        except Exception:
-            logger.exception("Hardware-gated TSL2591 demo sampling failed")
-        finally:
-            db.close()
-        await asyncio.sleep(15)
+        await asyncio.sleep(3600)
 
 
 app = FastAPI(

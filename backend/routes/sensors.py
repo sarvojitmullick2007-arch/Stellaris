@@ -4,13 +4,14 @@ from datetime import datetime
 import math
 import random
 from typing import Optional
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, HTTPException
 from sqlalchemy.orm import Session
 
 from backend.database import get_db
 from backend.schemas import SensorHeartbeatIn, SensorReadingIn, SensorReadingOut
 from backend.services.sensor_service import (
     get_dashboard_sensor_state,
+    HEARTBEATS, create_simulated_tsl2591_sample,
     get_latest_sensor_state,
     get_sensor_history,
     hardware_connection,
@@ -80,17 +81,17 @@ def read_sensor_history(
     connected, hardware_id = hardware_connection(db, device_id)
     rows = get_sensor_history(
         db,
-        device_id=hardware_id if connected else device_id,
+        device_id=device_id,
         hours=hours,
         limit=limit,
-        include_simulated=connected or include_simulated,
-        simulated_only=connected,
+        include_simulated=include_simulated,
+        simulated_only=False,
         start_time=ensure_utc(start_time),
         end_time=ensure_utc(end_time),
     )
     return {
         "count": len(rows),
-        "include_simulated": connected or include_simulated,
+        "include_simulated": include_simulated,
         "readings": [
             {
                 "id": r.id,
@@ -150,3 +151,22 @@ async def generate_simulated_sample(
     )
     await ws_manager.broadcast_json({"event": "sensor_reading", "data": out.model_dump(mode="json")})
     return out
+
+
+@router.post("/simulation/sample")
+def temporary_sample(device_id: Optional[str] = None, db: Session = Depends(get_db)):
+    from datetime import timezone
+    from backend.config import get_settings
+    now = datetime.now(timezone.utc)
+    candidates = [(key, value) for key, value in HEARTBEATS.items()
+                  if (not device_id or key == device_id)
+                  and (now - value[0]).total_seconds() <= get_settings().stellaris_sensor_offline_seconds]
+    if not candidates:
+        raise HTTPException(409, "ESP32 heartbeat is stale or unavailable. Simulation stopped.")
+    identifier, (at, signal) = max(candidates, key=lambda item: item[1][0])
+    real = get_latest_sensor_state(db, identifier)
+    if real.get("reading") and real.get("age_seconds", 999999) <= get_settings().stellaris_sensor_offline_seconds:
+        raise HTTPException(409, "Genuine TSL2591 readings are available. Simulation stopped.")
+    return {"reading": create_simulated_tsl2591_sample(db, identifier, persist=False),
+            "signal_high": signal, "heartbeat_at": at.isoformat(),
+            "expires_at": (at + __import__('datetime').timedelta(seconds=get_settings().stellaris_sensor_offline_seconds)).isoformat()}

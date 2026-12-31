@@ -3,33 +3,18 @@ import './About.css';
 
 function OrbitalMark() {
   return (
-    <svg viewBox="0 0 200 200" className="about-orbit" fill="none" aria-hidden="true">
+    <svg viewBox="0 0 240 240" className="about-orbit" aria-hidden="true">
       <defs>
-        <clipPath id="aboutEarthClip"><circle cx="185" cy="120" r="70" /></clipPath>
-        <radialGradient id="aboutPlanet" cx="35%" cy="32%" r="70%">
-          <stop offset="0%" stopColor="#93c5fd" />
-          <stop offset="48%" stopColor="#2563eb" />
-          <stop offset="100%" stopColor="#1e1b4b" />
-        </radialGradient>
-        <radialGradient id="aboutAura" cx="50%" cy="50%" r="50%">
-          <stop offset="0%" stopColor="#38bdf8" stopOpacity="0.26" />
-          <stop offset="65%" stopColor="#8b5cf6" stopOpacity="0.14" />
-          <stop offset="100%" stopColor="#050917" stopOpacity="0" />
+        <clipPath id="aboutEarthClip"><circle cx="120" cy="120" r="98" /></clipPath>
+        <radialGradient id="aboutEarthShade" cx="28%" cy="25%" r="82%">
+          <stop offset="0%" stopColor="#c3e6ff" stopOpacity="0.06" />
+          <stop offset="45%" stopColor="#07090d" stopOpacity="0" />
+          <stop offset="80%" stopColor="#07090d" stopOpacity="0.4" />
+          <stop offset="100%" stopColor="#07090d" stopOpacity="0.9" />
         </radialGradient>
       </defs>
-      <circle cx="185" cy="120" r="108" fill="url(#aboutAura)" />
-      <g className="orbital-spin-slow">
-        <circle cx="185" cy="120" r="95" fill="none" stroke="rgba(56, 189, 248, 0.28)" strokeWidth="1" strokeDasharray="4 5" />
-        <circle cx="185" cy="25" r="3.5" fill="#38bdf8" />
-      </g>
-      <ellipse cx="185" cy="120" rx="124" ry="38" transform="rotate(-18 185 120)" fill="none" stroke="rgba(167, 139, 250, 0.34)" strokeWidth="1.2" />
-      <circle cx="185" cy="120" r="72" fill="#75cfff" fillOpacity="0.2" />
-      <image href="/earth-blue-marble.jpg" x="115" y="50" width="140" height="140" preserveAspectRatio="xMidYMid slice" clipPath="url(#aboutEarthClip)" />
-      <circle cx="185" cy="120" r="70" fill="none" stroke="#a5dfff" strokeOpacity="0.4" strokeWidth="0.8" />
-      <circle cx="88" cy="152" r="12" fill="#cbd5e1" stroke="rgba(125,211,252,0.45)" strokeWidth="1" />
-      {[[54, 52], [96, 36], [308, 48], [326, 166], [280, 198], [62, 194]].map(([x, y], i) => (
-        <circle key={i} cx={x} cy={y} r={i % 2 === 0 ? 2 : 1.4} fill="#e0f2fe" fillOpacity="0.72" />
-      ))}
+      <image href="/earth-blue-marble.jpg" x="5" y="5" width="230" height="230" clipPath="url(#aboutEarthClip)" />
+      <circle cx="120" cy="120" r="98" fill="url(#aboutEarthShade)" />
     </svg>
   );
 }

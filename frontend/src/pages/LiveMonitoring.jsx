@@ -1,26 +1,33 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Activity, AlertCircle, Beaker, Cpu, Radio, RefreshCw, Sun } from 'lucide-react';
+import { Activity, AlertCircle, Cpu, Radio, RefreshCw, Sun } from 'lucide-react';
 import { api } from '../api/client';
 import { useApp } from '../context/AppContext';
 import { InteractiveLineChart } from '../components/Charts';
 import EmptyState from '../components/EmptyState';
+import TemporarySensor from '../components/TemporarySensor';
 
 export default function LiveMonitoring() {
   const { settings, formatTimestamp, lastSensorEvent, notify, refreshConnectionBadge } = useApp();
-  const [demoMode, setDemoMode] = useState(false);
+  const [simulation, setSimulation] = useState({ active: false, sample: null });
+  const [simHistory, setSimHistory] = useState([]);
+  const onSimulation = useCallback(value => {
+    setSimulation(value);
+    if (!value.sample) setSimHistory([]);
+    else setSimHistory(rows => rows.some(r => r.id === value.sample.reading.id) ? rows : [...rows, value.sample.reading].slice(-250));
+  }, []);
   const [latest, setLatest] = useState(null);
-  const [history, setHistory] = useState([]);
+  const [realHistory, setHistory] = useState([]);
   const [hours, setHours] = useState(24);
   const [selectedDevice, setSelectedDevice] = useState('');
   const [devices, setDevices] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [simulating, setSimulating] = useState(false);
+
 
   const loadData = useCallback(async () => {
     try {
       const [latestRes, histRes, devRes] = await Promise.all([
-        api.getLatestSensor(selectedDevice, demoMode),
-        api.getSensorHistory({ deviceId: selectedDevice, hours, limit: 250, includeSimulated: demoMode }),
+        api.getLatestSensor(selectedDevice, false),
+        api.getSensorHistory({ deviceId: selectedDevice, hours, limit: 250, includeSimulated: false }),
         api.getDevices(),
       ]);
       setLatest(latestRes);
@@ -33,7 +40,7 @@ export default function LiveMonitoring() {
     } finally {
       setLoading(false);
     }
-  }, [selectedDevice, demoMode, hours, notify]);
+  }, [selectedDevice, hours, notify]);
 
   useEffect(() => {
     loadData();
@@ -43,25 +50,11 @@ export default function LiveMonitoring() {
 
   useEffect(() => {
     if (lastSensorEvent) {
-      if (demoMode || !lastSensorEvent.is_simulated) {
+      if (!lastSensorEvent.is_simulated) {
         loadData();
       }
     }
-  }, [lastSensorEvent, demoMode, loadData]);
-
-  const handleGenerateDemo = async () => {
-    setSimulating(true);
-    try {
-      await api.triggerDemoSample('DEMO-TSL2591');
-      if (!demoMode) setDemoMode(true);
-      await loadData();
-      notify('Simulated demo reading recorded (tagged as simulated).', 'info');
-    } catch (err) {
-      notify(err.message, 'error');
-    } finally {
-      setSimulating(false);
-    }
-  };
+  }, [lastSensorEvent, loadData]);
 
   const statusMeta = (() => {
     const s = latest?.connection_status;
@@ -73,11 +66,15 @@ export default function LiveMonitoring() {
     return { cls: 'badge-muted', dot: 'dot-muted', pulse: false, label: 'Awaiting Hardware' };
   })();
 
-  const reading = latest?.reading;
+  const showSimulation = !!simulation.sample && (simulation.active || !latest?.reading);
+  const reading = showSimulation ? simulation.sample.reading : latest?.reading;
+  const history = showSimulation ? simHistory.filter(r => Date.now() - Date.parse(r.recorded_at) <= hours * 3600000) : realHistory;
+  const simulationLabel = simulation.active ? 'Simulated' : 'Simulated (stale)';
   const validLux = reading && !['error', 'saturated'].includes(reading.sensor_status);
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
+      <TemporarySensor deviceId={selectedDevice} realEvent={lastSensorEvent} onChange={onSimulation} />
       {/* Observatory Telemetry Control Strip */}
       <div className="card" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
@@ -119,15 +116,6 @@ export default function LiveMonitoring() {
             <option value={168}>Last 7d</option>
           </select>
 
-          <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12.5, cursor: 'pointer' }}>
-            <input type="checkbox" checked={demoMode} onChange={(e) => setDemoMode(e.target.checked)} />
-            <span>Include Demo Mode</span>
-          </label>
-
-          <button className="btn" onClick={handleGenerateDemo} disabled={simulating}>
-            <Beaker size={14} /> {simulating ? 'Sending...' : 'Send Demo Sample'}
-          </button>
-
           <button
             className="btn btn-primary"
             onClick={() => {
@@ -139,16 +127,6 @@ export default function LiveMonitoring() {
           </button>
         </div>
       </div>
-
-      {demoMode && (
-        <div className="notice-banner notice-warning">
-          <Beaker size={16} color="#f59e0b" style={{ flexShrink: 0, marginTop: 2 }} />
-          <div>
-            <strong>Demo Mode Enabled:</strong> Simulated samples are displayed with <span className="mono">is_simulated=true</span>.
-            Uncheck Demo Mode to monitor strictly authentic ESP32 + TSL2591 readings.
-          </div>
-        </div>
-      )}
 
       {/* Luminous Scientific Sensor Stage */}
       <div className="grid-3">
@@ -236,9 +214,9 @@ export default function LiveMonitoring() {
       <div className="card">
         <div className="card-header">
           <div>
-            <div className="card-title">Live Illuminance Telemetry Stream (lux)</div>
+            <div className="card-title">{showSimulation ? 'Simulated illuminance (lux)' : 'Live Illuminance Telemetry Stream (lux)'}</div>
             <div className="card-subtitle">
-              {history.length} packet(s) received · Ingestion endpoint <span className="mono">POST /api/sensors/readings</span>
+              {showSimulation ? `${simulationLabel} - In-memory samples` : "Real packets"} ({history.length})
             </div>
           </div>
         </div>
@@ -249,7 +227,7 @@ export default function LiveMonitoring() {
               lux: r.lux,
             }))}
             xKey="label"
-            series={[{ key: 'lux', label: 'Ambient Lux', color: '#38bdf8' }]}
+            series={[{ key: 'lux', label: showSimulation ? simulationLabel : 'Ambient Lux', color: '#38bdf8' }]}
             unit=" lux"
             height={260}
           />
@@ -257,7 +235,7 @@ export default function LiveMonitoring() {
           <EmptyState
             icon={Activity}
             title="Awaiting ESP32 + TSL2591 sensor telemetry"
-            description="No real readings have been received in this time window. Configure your ESP32 in Device Management or click 'Send Demo Sample' to test with labelled demo data."
+            description="No real readings have been received in this time window. Configure your ESP32 in Device Management or use Live Readings with a fresh heartbeat."
           />
         )}
       </div>
@@ -267,7 +245,7 @@ export default function LiveMonitoring() {
         <div className="card-header">
           <div>
             <div className="card-title">Telemetry Packet Log</div>
-            <div className="card-subtitle">Most recent stored readings first</div>
+            <div className="card-subtitle">{showSimulation ? `${simulationLabel} - Temporary readings, newest first` : 'Most recent stored readings first'}</div>
           </div>
         </div>
         {history.length > 0 ? (
@@ -292,7 +270,7 @@ export default function LiveMonitoring() {
                     <td>{r.sensor_status}</td>
                     <td>
                       <span className={`badge ${r.is_simulated ? 'badge-violet' : 'badge-success'}`}>
-                        {r.is_simulated ? 'Simulated' : 'Hardware'}
+                        {r.is_simulated ? simulationLabel : 'Hardware'}
                       </span>
                     </td>
                     <td>{r.location || '—'}</td>

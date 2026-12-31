@@ -11,6 +11,8 @@ from backend.models import Device, DeviceStatusLog, SensorReading
 from backend.schemas import SensorHeartbeatIn, SensorReadingIn
 from backend.utils.validators import ensure_utc
 
+HEARTBEATS = {}
+
 SIMULATED_TSL2591_DATA = "SIMULATED_TSL2591_DATA"
 
 
@@ -85,6 +87,7 @@ def ingest_hardware_heartbeat(db: Session, payload: SensorHeartbeatIn) -> Device
         )
         db.add(device)
         db.flush()
+    HEARTBEATS[payload.device_id] = (now, payload.signal_high)
     previous = ensure_utc(device.last_seen_at) if device.last_seen_at else None
     was_offline = previous is None or (now - previous).total_seconds() > get_settings().stellaris_sensor_offline_seconds
     device.last_seen_at = now
@@ -124,14 +127,14 @@ def hardware_connection(db: Session, device_id: Optional[str] = None) -> tuple[b
     return True, max(active, key=lambda item: item[1])[0]
 
 
-def create_simulated_tsl2591_sample(db: Session, device_id: str) -> SensorReading:
+def create_simulated_tsl2591_sample(db: Session, device_id: str, persist: bool = True) -> SensorReading:
     """Create a TSL2591-shaped sample independently of hardware signal values."""
     phase = datetime.now(timezone.utc).timestamp() / 45.0
     full = max(90, int(260 + 75 * math.sin(phase) + random.uniform(-18, 18)))
     infrared = max(12, min(full - 20, int(full * (0.20 + random.uniform(-0.025, 0.025)))) )
     visible = full - infrared
     lux = max(0.05, round(visible * 0.0021 + random.uniform(-0.025, 0.025), 3))
-    return ingest_sensor_reading(db, SensorReadingIn(
+    payload = SensorReadingIn(
         device_id=device_id,
         lux=lux,
         ir_raw=infrared,
@@ -142,44 +145,14 @@ def create_simulated_tsl2591_sample(db: Session, device_id: str) -> SensorReadin
         sensor_status="demo",
         location="Simulated TSL2591",
         is_simulated=True,
-    ))
+    )
+    if not persist:
+        return payload.model_dump()
+    return ingest_sensor_reading(db, payload)
 
 
 def get_dashboard_sensor_state(db: Session, device_id: Optional[str] = None) -> Dict[str, Any]:
-    """Show simulated TSL2591 samples only while a real ESP32 heartbeat is fresh."""
-    connected, hardware_id = hardware_connection(db, device_id)
-    if not connected or not hardware_id:
-        return get_latest_sensor_state(db, device_id=device_id, include_simulated=False)
-    latest = db.query(SensorReading).filter(
-        SensorReading.device_id == hardware_id,
-        SensorReading.is_simulated.is_(True),
-        SensorReading.source_tag == SIMULATED_TSL2591_DATA,
-    ).order_by(SensorReading.recorded_at.desc()).first()
-    if not latest:
-        return {
-            "available": False,
-            "connection_status": "connected",
-            "status_message": "ESP32 connection verified. Preparing simulated TSL2591 telemetry.",
-            "reading": None,
-            "measurement_note": "TSL2591 measurements are simulated demo data while hardware connectivity is verified.",
-        }
-    age_sec = max(0.0, (datetime.now(timezone.utc) - ensure_utc(latest.recorded_at)).total_seconds())
-    return {
-        "available": True,
-        "connection_status": "connected",
-        "status_message": "ESP32 connection verified. Displaying simulated TSL2591 telemetry.",
-        "age_seconds": round(age_sec, 1),
-        "reading": {
-            "id": latest.id, "device_id": latest.device_id, "lux": latest.lux,
-            "ir_raw": latest.ir_raw, "full_spectrum_raw": latest.full_spectrum_raw,
-            "visible_raw": latest.visible_raw, "gain": latest.gain,
-            "integration_time_ms": latest.integration_time_ms, "sensor_status": latest.sensor_status,
-            "location": latest.location, "is_simulated": True,
-            "source_tag": SIMULATED_TSL2591_DATA,
-            "recorded_at": ensure_utc(latest.recorded_at).isoformat(),
-        },
-        "measurement_note": "TSL2591 measurements are simulated demo data while hardware connectivity is verified.",
-    }
+    return get_latest_sensor_state(db, device_id, include_simulated=False)
 
 
 def get_latest_sensor_state(
@@ -208,7 +181,7 @@ def get_latest_sensor_state(
             age_sec = max(0.0, (now - last_seen).total_seconds())
             return {
                 "available": False,
-                "connection_status": "disconnected",
+                "connection_status": "connected" if age_sec <= threshold else "disconnected",
                 "status_message": f"Last ESP32 heartbeat received {int(age_sec // 60)}m {int(age_sec % 60)}s ago (offline threshold {threshold}s)",
                 "age_seconds": round(age_sec, 1),
                 "reading": None,
@@ -243,6 +216,10 @@ def get_latest_sensor_state(
     else:
         conn_status = "disconnected"
         msg = f"Last reading received {int(age_sec // 60)}m {int(age_sec % 60)}s ago (offline threshold {threshold}s)"
+
+    if conn_status == "disconnected" and hardware_connection(db, device_id)[0]:
+        conn_status = "connected"
+        msg = "ESP32 heartbeat fresh. Previous measurement is stale."
 
     return {
         "available": True,
