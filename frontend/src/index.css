@@ -85,8 +85,8 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-/* Global celestial star cursor (keeps native I-beam cursor while typing in text fields) */
-@media (pointer: fine) {
+/* Global celestial star cursor (keeps native cursors in text fields and modal dialogs) */
+@media (any-pointer: fine) {
   body.has-star-cursor,
   body.has-star-cursor * {
     cursor: none !important;
@@ -99,12 +99,57 @@ body {
   body.has-star-cursor [role="textbox"] {
     cursor: text !important;
   }
+
+  /* Native OS popups (<select>, date/time/color/file pickers) run outside the DOM */
+  body.has-star-cursor select,
+  body.has-star-cursor input[type="date"],
+  body.has-star-cursor input[type="time"],
+  body.has-star-cursor input[type="datetime-local"],
+  body.has-star-cursor input[type="month"],
+  body.has-star-cursor input[type="week"],
+  body.has-star-cursor input[type="color"],
+  body.has-star-cursor input[type="file"] {
+    cursor: pointer !important;
+  }
+
+  body.has-star-cursor input[type="date"]::-webkit-calendar-picker-indicator,
+  body.has-star-cursor input[type="time"]::-webkit-calendar-picker-indicator,
+  body.has-star-cursor input[type="datetime-local"]::-webkit-calendar-picker-indicator,
+  body.has-star-cursor input[type="month"]::-webkit-calendar-picker-indicator,
+  body.has-star-cursor input[type="week"]::-webkit-calendar-picker-indicator {
+    cursor: pointer !important;
+  }
+
+  /* Modal <dialog> renders in the browser top layer above custom cursor overlays */
+  body.has-star-cursor dialog[open],
+  body.has-star-cursor dialog[open] * {
+    cursor: auto !important;
+  }
+
+  body.has-star-cursor dialog[open] a[href],
+  body.has-star-cursor dialog[open] button,
+  body.has-star-cursor dialog[open] select,
+  body.has-star-cursor dialog[open] label,
+  body.has-star-cursor dialog[open] [role="button"],
+  body.has-star-cursor dialog[open] [role="option"],
+  body.has-star-cursor dialog[open] [role="menuitem"],
+  body.has-star-cursor dialog[open] [role="tab"] {
+    cursor: pointer !important;
+  }
+
+  body.has-star-cursor dialog[open] input:not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="color"]):not([type="image"]),
+  body.has-star-cursor dialog[open] textarea,
+  body.has-star-cursor dialog[open] [contenteditable="true"],
+  body.has-star-cursor dialog[open] [contenteditable=""],
+  body.has-star-cursor dialog[open] [role="textbox"] {
+    cursor: text !important;
+  }
 }
 
 .star-cursor-layer {
   position: fixed;
   inset: 0;
-  z-index: 99999;
+  z-index: 2147483647;
   pointer-events: none;
   overflow: hidden;
 }
@@ -119,8 +164,9 @@ body {
   position: fixed;
   left: 0;
   top: 0;
-  width: 0;
-  height: 0;
+  width: 32px;
+  height: 32px;
+  margin: -16px 0 0 -16px;
   opacity: 0;
   will-change: transform, opacity;
   transition: opacity 0.14s ease;
@@ -131,16 +177,18 @@ body {
   opacity: 1;
 }
 
+.star-cursor.is-native-hidden {
+  opacity: 0 !important;
+  transition: none !important;
+}
+
 .star-cursor.is-disabled {
   opacity: 0.36;
 }
 
 .star-cursor-halo {
   position: absolute;
-  left: -16px;
-  top: -16px;
-  width: 32px;
-  height: 32px;
+  inset: 0;
   border-radius: 50%;
   background: radial-gradient(
     circle,
@@ -149,17 +197,19 @@ body {
     rgba(147, 197, 253, 0) 74%
   );
   transform: scale(0.9);
+  transform-origin: center center;
   transition: transform 0.22s var(--ease), opacity 0.22s ease;
 }
 
 .star-cursor-svg {
   position: absolute;
-  left: -11px;
-  top: -11px;
+  left: 5px;
+  top: 5px;
   width: 22px;
   height: 22px;
   filter: drop-shadow(0 0 6px rgba(191, 219, 254, 0.72));
   transform: scale(1) rotate(0deg);
+  transform-origin: center center;
   transition: transform 0.22s var(--ease), filter 0.22s ease;
 }
 
@@ -176,7 +226,7 @@ body {
   transform: scale(0.84) rotate(45deg);
 }
 
-@media (pointer: coarse) {
+@media (any-pointer: coarse) and (not (any-pointer: fine)) {
   .star-cursor-layer {
     display: none;
   }
