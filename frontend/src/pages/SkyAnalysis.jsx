@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Camera, CheckCircle2, Columns, Info, SlidersHorizontal, Sparkles, Trash2, UploadCloud } from 'lucide-react';
-import { api } from '../api/client';
+import { api, resolveApiUrl } from '../api/client';
 import { useApp } from '../context/AppContext';
 import ConfirmDialog from '../components/ConfirmDialog';
 import EmptyState from '../components/EmptyState';
@@ -344,7 +344,7 @@ export default function SkyAnalysis() {
               <div>
                 <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginBottom: 6 }}>Original Frame</div>
                 <img
-                  src={result.original_url}
+                  src={resolveApiUrl(result.original_url)}
                   alt="Original sky upload"
                   style={{ width: '100%', maxHeight: 460, objectFit: 'contain', borderRadius: 9, background: '#02050c', border: '1px solid var(--border-subtle)' }}
                 />
@@ -352,7 +352,7 @@ export default function SkyAnalysis() {
               <div>
                 <div style={{ fontSize: 12, color: '#7dd3fc', marginBottom: 6 }}>Processed OpenCV Overlay</div>
                 <img
-                  src={result.processed_url}
+                  src={resolveApiUrl(result.processed_url)}
                   alt="Processed sky analysis"
                   style={{ width: '100%', maxHeight: 460, objectFit: 'contain', borderRadius: 9, background: '#02050c', border: '1px solid rgba(56, 189, 248, 0.32)' }}
                 />
@@ -362,12 +362,12 @@ export default function SkyAnalysis() {
             <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
               <div style={{ position: 'relative', maxWidth: 880, margin: '0 auto', width: '100%', borderRadius: 10, overflow: 'hidden', background: '#02050c', border: '1px solid rgba(56, 189, 248, 0.3)' }}>
                 <img
-                  src={result.processed_url}
+                  src={resolveApiUrl(result.processed_url)}
                   alt="Processed overlay"
                   style={{ width: '100%', maxHeight: 480, objectFit: 'contain', display: 'block' }}
                 />
                 <img
-                  src={result.original_url}
+                  src={resolveApiUrl(result.original_url)}
                   alt="Original frame"
                   style={{
                     position: 'absolute',
@@ -448,7 +448,7 @@ export default function SkyAnalysis() {
                   <tr key={item.id}>
                     <td>
                       <img
-                        src={item.processed_url}
+                        src={resolveApiUrl(item.processed_url)}
                         alt={item.filename}
                         style={{ width: 58, height: 42, objectFit: 'cover', borderRadius: 6, border: '1px solid rgba(56,189,248,0.25)' }}
                       />

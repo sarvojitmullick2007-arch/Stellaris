@@ -13,7 +13,7 @@ import {
   Sun,
   Wind,
 } from 'lucide-react';
-import { api } from '../api/client';
+import { api, resolveApiUrl } from '../api/client';
 import { useApp } from '../context/AppContext';
 import StatCard from '../components/StatCard';
 import WeatherQuality from '../components/WeatherQuality';
@@ -430,7 +430,7 @@ export default function Overview() {
                   }}
                 >
                   <img
-                    src={item.processed_url}
+                    src={resolveApiUrl(item.processed_url)}
                     alt={item.filename}
                     style={{ width: 68, height: 50, objectFit: 'cover', borderRadius: 6, flexShrink: 0, border: '1px solid rgba(56,189,248,0.22)' }}
                   />
