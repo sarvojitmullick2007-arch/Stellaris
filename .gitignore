@@ -27,3 +27,6 @@ frontend/dist/
 
 # Visual Crossing raw history is downloaded locally.
 /data/*.csv
+
+# Separate ML environment
+.venv-ml/
