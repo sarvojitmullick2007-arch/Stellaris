@@ -75,6 +75,8 @@ export async function downloadFile(url, filename) {
 }
 
 export const api = {
+  viewingTime: (device, simulated, signal) =>
+    request('/api/v1/best-viewing-time?' + new URLSearchParams({ device_id: device, simulated }), { method: 'POST', signal }),
   health: () => request('/api/health'),
 
   // Auth

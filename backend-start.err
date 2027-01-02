@@ -654,3 +654,16 @@ Traceback (most recent call last):
     if sensor_state["connection_status"] == "connected" and sensor_state["reading"]["sensor_status"] == "ok":
                                                             ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
 TypeError: 'NoneType' object is not subscriptable
+INFO:     connection closed
+INFO:     ('127.0.0.1', 54645) - "WebSocket /ws/live" [accepted]
+INFO:     connection open
+INFO:     connection closed
+INFO:     ('127.0.0.1', 58336) - "WebSocket /ws/live" [accepted]
+INFO:     connection open
+INFO:     connection closed
+INFO:     ('127.0.0.1', 63224) - "WebSocket /ws/live" [accepted]
+INFO:     connection open
+INFO:     connection closed
+INFO:     ('127.0.0.1', 58177) - "WebSocket /ws/live" [accepted]
+INFO:     connection open
+INFO:     connection closed

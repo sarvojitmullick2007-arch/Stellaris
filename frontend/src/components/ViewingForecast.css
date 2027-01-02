@@ -1,0 +1,20 @@
+.view-result { order: 2; flex: 0 0 100%; min-width: 0; border-top: 1px solid var(--border-strong); padding-top: 16px; }
+.view-result summary { cursor: pointer; color: var(--accent); }
+.view-result summary::before { content: '? '; }
+.view-result[open] > summary::before { content: '? '; }
+.view-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; margin-top: 14px; }
+.view-body small, .view-body p, .view-axis { color: var(--caption); }
+.view-body .btn { justify-self: start; }
+.view-bars { position: relative; display: flex; height: 128px; border-left: 2px solid var(--accent); gap: 1px; }
+.view-bars button { flex: 1; min-width: 0; border: 0; padding: 0; display: flex; align-items: end; }
+.view-bars button:is(:hover,:focus-visible) { outline: 1px solid white; }
+.view-bars span { width: 100%; border-radius: 2px 2px 0 0; }
+.view-axis { display: flex; justify-content: space-between; font: 11px var(--mono); flex-wrap: wrap; }
+.view-loading { background: var(--bg-subtle); padding: 16px; border-radius: 8px; }
+@media (prefers-reduced-motion: no-preference) {
+  .view-loading { animation: forecast-in 1s ease infinite alternate; }
+  .view-body > * { animation: forecast-in .3s ease backwards; }
+  .view-body > :nth-child(n+5) { animation-delay: .1s; }
+  .view-body > :nth-child(n+8) { animation-delay: .2s; }
+}
+@keyframes forecast-in { from { opacity: .45; transform: translateY(3px); } }

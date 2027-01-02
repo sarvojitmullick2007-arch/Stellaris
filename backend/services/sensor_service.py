@@ -223,6 +223,7 @@ def get_latest_sensor_state(
 
     return {
         "available": True,
+        "offline_seconds": threshold,
         "connection_status": conn_status,
         "status_message": msg,
         "age_seconds": round(age_sec, 1),

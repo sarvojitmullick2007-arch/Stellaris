@@ -74,7 +74,7 @@ export default function LiveMonitoring() {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
-      <TemporarySensor deviceId={selectedDevice} realEvent={lastSensorEvent} onChange={onSimulation} />
+      <TemporarySensor deviceId={selectedDevice} latest={latest} settings={settings} realEvent={lastSensorEvent} onChange={onSimulation} />
       {/* Observatory Telemetry Control Strip */}
       <div className="card" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>

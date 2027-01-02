@@ -2,7 +2,9 @@
 
 import logging
 
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, HTTPException, Request, Depends, Response, Query
+from backend.database import get_db
+from backend.services.viewing import forecast, pending, lock
 
 from backend.prediction_schemas import PredictionRequest, PredictionResponse
 from backend.services.prediction_service import TFLitePredictor
@@ -38,3 +40,23 @@ def predict_observing_quality(payload: PredictionRequest, request: Request) -> P
         logger.warning("Prediction inference failed")
         raise HTTPException(status_code=503, detail={
             "code": "model_unavailable", "message": "Prediction model is unavailable."}) from None
+
+
+@router.post("/best-viewing-time")
+def viewing_time(request: Request, response: Response, device_id: str = Query(min_length=2,max_length=64),
+                 simulated: bool = False, db=Depends(get_db)):
+    response.headers["Cache-Control"] = "no-store"
+    with lock:
+        if device_id in pending or len(pending) >= 3:
+            raise HTTPException(429, "Forecast already running or service busy. Retry shortly.")
+        pending.add(device_id)
+    try:
+        return forecast(db, request.app.state.predictor, device_id, simulated)
+    except HTTPException:
+        raise
+    except Exception:
+        logger.exception("Viewing forecast failed")
+        raise HTTPException(503, "Forecast calculation unavailable. Check site settings and retry.") from None
+    finally:
+        with lock:
+            pending.discard(device_id)

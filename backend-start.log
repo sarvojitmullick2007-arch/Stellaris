@@ -633,3 +633,291 @@ INFO:     127.0.0.1:55999 - "GET /api/sensors/latest HTTP/1.1" 200 OK
 INFO:     127.0.0.1:56932 - "GET /api/sensors/history?hours=24&limit=250&include_simulated=false HTTP/1.1" 200 OK
 INFO:     127.0.0.1:56933 - "GET /api/devices HTTP/1.1" 200 OK
 INFO:     10.138.67.98:65479 - "POST /api/sensors/heartbeat HTTP/1.1" 204 No Content
+INFO:     10.138.67.98:65480 - "POST /api/sensors/heartbeat HTTP/1.1" 204 No Content
+INFO:     10.138.67.98:65481 - "POST /api/sensors/heartbeat HTTP/1.1" 204 No Content
+INFO:     127.0.0.1:55508 - "GET /api/sensors/latest HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55509 - "GET /api/sensors/history?hours=24&limit=250&include_simulated=false HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54646 - "GET /api/devices HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65122 - "GET /api/auth/me HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60683 - "GET /api/settings HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52238 - "GET /api/sensors/latest HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54923 - "GET /api/sensors/latest HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49186 - "GET /api/sensors/history?hours=24&limit=250&include_simulated=false HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58505 - "GET /api/devices HTTP/1.1" 200 OK
+INFO:     10.138.67.98:65482 - "POST /api/sensors/heartbeat HTTP/1.1" 204 No Content
+INFO:     127.0.0.1:60134 - "GET /api/sensors/latest HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60135 - "GET /api/sensors/history?hours=24&limit=250&include_simulated=false HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62214 - "GET /api/devices HTTP/1.1" 200 OK
+INFO:     10.138.67.98:65483 - "POST /api/sensors/heartbeat HTTP/1.1" 204 No Content
+INFO:     127.0.0.1:59920 - "GET /api/sensors/latest HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62660 - "GET /api/sensors/latest HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62661 - "GET /api/sensors/history?hours=24&limit=250&include_simulated=false HTTP/1.1" 200 OK
+INFO:     10.138.67.98:65484 - "POST /api/sensors/heartbeat HTTP/1.1" 204 No Content
+INFO:     127.0.0.1:51174 - "GET /api/devices HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52924 - "GET /api/sensors/latest HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62594 - "GET /api/sensors/history?hours=24&limit=250&include_simulated=false HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62595 - "GET /api/devices HTTP/1.1" 200 OK
+INFO:     10.138.67.98:65485 - "POST /api/sensors/heartbeat HTTP/1.1" 204 No Content
+INFO:     127.0.0.1:64296 - "GET /api/sensors/latest HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56175 - "GET /api/sensors/history?hours=24&limit=250&include_simulated=false HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56176 - "GET /api/sensors/latest HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56177 - "GET /api/devices HTTP/1.1" 200 OK
+INFO:     10.138.67.98:65486 - "POST /api/sensors/heartbeat HTTP/1.1" 204 No Content
+INFO:     127.0.0.1:56289 - "GET /api/sensors/latest HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54848 - "GET /api/sensors/latest HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54849 - "GET /api/sensors/history?hours=24&limit=250&include_simulated=false HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54850 - "GET /api/devices HTTP/1.1" 200 OK
+INFO:     10.138.67.98:65487 - "POST /api/sensors/heartbeat HTTP/1.1" 204 No Content
+INFO:     127.0.0.1:63112 - "GET /api/sensors/latest HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63114 - "GET /api/devices HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63113 - "GET /api/sensors/history?hours=24&limit=250&include_simulated=false HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60829 - "GET /api/sensors/latest HTTP/1.1" 200 OK
+INFO:     10.138.67.98:65488 - "POST /api/sensors/heartbeat HTTP/1.1" 204 No Content
+INFO:     127.0.0.1:56244 - "GET /api/sensors/history?hours=24&limit=250&include_simulated=false HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56243 - "GET /api/sensors/latest HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56245 - "GET /api/devices HTTP/1.1" 200 OK
+INFO:     10.138.67.98:65489 - "POST /api/sensors/heartbeat HTTP/1.1" 204 No Content
+INFO:     127.0.0.1:50374 - "GET /api/sensors/latest HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52334 - "GET /api/sensors/latest HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52335 - "GET /api/sensors/history?hours=24&limit=250&include_simulated=false HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52336 - "GET /api/devices HTTP/1.1" 200 OK
+INFO:     10.138.67.98:65490 - "POST /api/sensors/heartbeat HTTP/1.1" 204 No Content
+INFO:     127.0.0.1:61821 - "GET /api/sensors/latest HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51738 - "GET /api/sensors/latest HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51739 - "GET /api/sensors/history?hours=24&limit=250&include_simulated=false HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51740 - "GET /api/devices HTTP/1.1" 200 OK
+INFO:     10.138.67.98:65491 - "POST /api/sensors/heartbeat HTTP/1.1" 204 No Content
+INFO:     127.0.0.1:61563 - "GET /api/sensors/latest HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61564 - "GET /api/sensors/history?hours=24&limit=250&include_simulated=false HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61565 - "GET /api/devices HTTP/1.1" 200 OK
+INFO:     10.138.67.98:65492 - "POST /api/sensors/heartbeat HTTP/1.1" 204 No Content
+INFO:     127.0.0.1:51448 - "GET /api/sensors/latest HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56930 - "GET /api/sensors/latest HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56932 - "GET /api/devices HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56931 - "GET /api/sensors/history?hours=24&limit=250&include_simulated=false HTTP/1.1" 200 OK
+INFO:     10.138.67.98:65493 - "POST /api/sensors/heartbeat HTTP/1.1" 204 No Content
+INFO:     127.0.0.1:59278 - "GET /api/devices HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59276 - "GET /api/sensors/history?hours=24&limit=250&include_simulated=false HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59277 - "GET /api/sensors/latest HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58088 - "GET /api/sensors/latest HTTP/1.1" 200 OK
+INFO:     10.138.67.98:65494 - "POST /api/sensors/heartbeat HTTP/1.1" 204 No Content
+INFO:     127.0.0.1:56874 - "GET /api/sensors/history?hours=24&limit=250&include_simulated=false HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56876 - "GET /api/devices HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56875 - "GET /api/sensors/latest HTTP/1.1" 200 OK
+INFO:     10.138.67.98:65495 - "POST /api/sensors/heartbeat HTTP/1.1" 204 No Content
+INFO:     127.0.0.1:56203 - "GET /api/sensors/latest HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50273 - "GET /api/sensors/latest HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50272 - "GET /api/sensors/history?hours=24&limit=250&include_simulated=false HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50274 - "GET /api/devices HTTP/1.1" 200 OK
+INFO:     10.138.67.98:65496 - "POST /api/sensors/heartbeat HTTP/1.1" 204 No Content
+INFO:     127.0.0.1:64567 - "GET /api/sensors/latest HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55826 - "GET /api/sensors/history?hours=24&limit=250&include_simulated=false HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55827 - "GET /api/devices HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51547 - "GET /api/sensors/latest HTTP/1.1" 200 OK
+INFO:     10.138.67.98:65497 - "POST /api/sensors/heartbeat HTTP/1.1" 204 No Content
+INFO:     10.138.67.98:65498 - "POST /api/sensors/heartbeat HTTP/1.1" 204 No Content
+INFO:     127.0.0.1:62975 - "GET /api/sensors/latest HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52059 - "GET /api/sensors/history?hours=24&limit=250&include_simulated=false HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54837 - "GET /api/devices HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54071 - "GET /api/sensors/latest HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53371 - "GET /api/sensors/history?hours=24&limit=250&include_simulated=false HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52134 - "GET /api/sensors/latest HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53372 - "GET /api/devices HTTP/1.1" 200 OK
+INFO:     10.138.67.98:65499 - "POST /api/sensors/heartbeat HTTP/1.1" 204 No Content
+INFO:     127.0.0.1:50285 - "GET /api/sensors/latest HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50286 - "GET /api/sensors/history?hours=24&limit=250&include_simulated=false HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50287 - "GET /api/devices HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58240 - "GET /api/sensors/latest HTTP/1.1" 200 OK
+INFO:     10.138.67.98:65500 - "POST /api/sensors/heartbeat HTTP/1.1" 204 No Content
+INFO:     127.0.0.1:59403 - "GET /api/sensors/latest HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59404 - "GET /api/sensors/history?hours=24&limit=250&include_simulated=false HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59405 - "GET /api/devices HTTP/1.1" 200 OK
+INFO:     10.138.67.98:65501 - "POST /api/sensors/heartbeat HTTP/1.1" 204 No Content
+INFO:     127.0.0.1:64567 - "GET /api/sensors/latest HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52223 - "GET /api/sensors/latest HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52224 - "GET /api/sensors/history?hours=24&limit=250&include_simulated=false HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52225 - "GET /api/devices HTTP/1.1" 200 OK
+INFO:     10.138.67.98:65502 - "POST /api/sensors/heartbeat HTTP/1.1" 204 No Content
+INFO:     127.0.0.1:63013 - "GET /api/sensors/history?hours=24&limit=250&include_simulated=false HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63012 - "GET /api/sensors/latest HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63014 - "GET /api/devices HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61129 - "GET /api/sensors/latest HTTP/1.1" 200 OK
+INFO:     10.138.67.98:65503 - "POST /api/sensors/heartbeat HTTP/1.1" 204 No Content
+INFO:     127.0.0.1:59869 - "GET /api/sensors/latest HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59870 - "GET /api/sensors/history?hours=24&limit=250&include_simulated=false HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59871 - "GET /api/devices HTTP/1.1" 200 OK
+INFO:     10.138.67.98:65504 - "POST /api/sensors/heartbeat HTTP/1.1" 204 No Content
+INFO:     127.0.0.1:55484 - "GET /api/sensors/latest HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63039 - "GET /api/sensors/latest HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63040 - "GET /api/sensors/history?hours=24&limit=250&include_simulated=false HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63041 - "GET /api/devices HTTP/1.1" 200 OK
+INFO:     10.138.67.98:65505 - "POST /api/sensors/heartbeat HTTP/1.1" 204 No Content
+INFO:     127.0.0.1:55233 - "GET /api/sensors/latest HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49693 - "GET /api/devices HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49692 - "GET /api/sensors/history?hours=24&limit=250&include_simulated=false HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62485 - "GET /api/sensors/latest HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53760 - "GET /api/sensors/latest HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49293 - "GET /api/sensors/history?hours=24&limit=250&include_simulated=false HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49294 - "GET /api/devices HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54973 - "GET /api/sensors/latest HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59957 - "GET /api/sensors/latest HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49938 - "GET /api/sensors/history?hours=24&limit=250&include_simulated=false HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49939 - "GET /api/devices HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54195 - "GET /api/sensors/latest HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55459 - "GET /api/sensors/latest HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55460 - "GET /api/sensors/history?hours=24&limit=250&include_simulated=false HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55461 - "GET /api/devices HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55508 - "GET /api/sensors/latest HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50146 - "GET /api/sensors/latest HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50147 - "GET /api/sensors/history?hours=24&limit=250&include_simulated=false HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50148 - "GET /api/devices HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63060 - "GET /api/sensors/latest HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59532 - "GET /api/sensors/latest HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59533 - "GET /api/sensors/history?hours=24&limit=250&include_simulated=false HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59534 - "GET /api/devices HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54532 - "GET /api/sensors/latest HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64543 - "GET /api/sensors/latest HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60829 - "GET /api/sensors/history?hours=24&limit=250&include_simulated=false HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60830 - "GET /api/devices HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50483 - "GET /api/sensors/latest HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57487 - "GET /api/sensors/latest HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54607 - "GET /api/sensors/history?hours=24&limit=250&include_simulated=false HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54608 - "GET /api/devices HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64502 - "GET /api/sensors/latest HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50941 - "GET /api/sensors/latest HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55415 - "GET /api/sensors/history?hours=24&limit=250&include_simulated=false HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55416 - "GET /api/devices HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54806 - "GET /api/sensors/latest HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54295 - "GET /api/overview?target_object=Jupiter HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63483 - "GET /api/overview?target_object=Jupiter HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53291 - "GET /api/sensors/latest HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57432 - "GET /api/air-quality/current?city=Kolkata HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57433 - "GET /api/air-quality/history?limit=100 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54274 - "GET /api/air-quality/current?city=Kolkata HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62593 - "GET /api/air-quality/history?limit=100 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53491 - "GET /api/sensors/latest HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52297 - "GET /api/sensors/latest HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51540 - "GET /api/sensors/latest HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60094 - "GET /api/sensors/latest HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65343 - "GET /api/sensors/latest HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59114 - "GET /api/sensors/latest HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49805 - "GET /api/sensors/latest HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53593 - "GET /api/astronomy/conditions?target_object=Jupiter&save_record=false HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53595 - "GET /api/astronomy/conditions?target_object=Jupiter&save_record=false HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52367 - "GET /api/sensors/latest HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52368 - "GET /api/sensors/history?hours=24&limit=250&include_simulated=false HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52369 - "GET /api/devices HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49938 - "GET /api/sensors/latest HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55141 - "GET /api/sensors/history?hours=24&limit=250&include_simulated=false HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62920 - "GET /api/devices HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55005 - "POST /api/sensors/simulation/sample?device_id= HTTP/1.1" 409 Conflict
+INFO:     127.0.0.1:53340 - "GET /api/sensors/latest?device_id=ESP32-OBS-01 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53341 - "GET /api/sensors/history?hours=24&limit=250&include_simulated=false&device_id=ESP32-OBS-01 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53342 - "GET /api/devices HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64316 - "POST /api/sensors/simulation/sample?device_id=ESP32-OBS-01 HTTP/1.1" 409 Conflict
+INFO:     127.0.0.1:52286 - "GET /api/sensors/latest HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60378 - "POST /api/sensors/simulation/sample?device_id=ESP32-OBS-01 HTTP/1.1" 409 Conflict
+INFO:     127.0.0.1:61694 - "GET /api/auth/me HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61695 - "GET /api/auth/me HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58334 - "GET /api/settings HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58335 - "GET /api/sensors/latest HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58333 - "GET /api/overview?target_object=Jupiter HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58337 - "GET /api/overview?target_object=Jupiter HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57510 - "GET /api/overview?target_object=Jupiter HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56819 - "GET /api/sensors/latest HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56820 - "GET /api/sensors/history?hours=24&limit=250&include_simulated=false HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56821 - "GET /api/devices HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63845 - "GET /api/sensors/latest HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55798 - "GET /api/sensors/history?hours=24&limit=250&include_simulated=false HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51753 - "GET /api/devices HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58182 - "GET /api/auth/me HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58183 - "GET /api/auth/me HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63226 - "GET /api/settings HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63227 - "GET /api/sensors/latest HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63225 - "GET /api/overview?target_object=Jupiter HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63228 - "GET /api/overview?target_object=Jupiter HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57788 - "GET /api/overview?target_object=Jupiter HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53935 - "GET /api/sensors/history?hours=24&limit=250&include_simulated=false HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53936 - "GET /api/sensors/latest HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53937 - "GET /api/devices HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59949 - "GET /api/sensors/history?hours=24&limit=250&include_simulated=false HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52954 - "GET /api/sensors/latest HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52955 - "GET /api/devices HTTP/1.1" 200 OK
+INFO:     10.138.67.98:64337 - "POST /api/sensors/heartbeat HTTP/1.1" 204 No Content
+INFO:     127.0.0.1:57414 - "POST /api/sensors/simulation/sample?device_id= HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58656 - "GET /api/sensors/latest HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58657 - "GET /api/sensors/history?hours=24&limit=250&include_simulated=false HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58658 - "GET /api/devices HTTP/1.1" 200 OK
+INFO:     10.138.67.98:64338 - "POST /api/sensors/heartbeat HTTP/1.1" 204 No Content
+INFO:     127.0.0.1:52944 - "POST /api/sensors/simulation/sample?device_id= HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54948 - "GET /api/sensors/latest HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64205 - "GET /api/sensors/latest HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64206 - "GET /api/sensors/history?hours=24&limit=250&include_simulated=false HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64207 - "GET /api/devices HTTP/1.1" 200 OK
+INFO:     10.138.67.98:64339 - "POST /api/sensors/heartbeat HTTP/1.1" 204 No Content
+INFO:     127.0.0.1:58484 - "POST /api/sensors/simulation/sample?device_id= HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58155 - "GET /api/sensors/latest HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54939 - "GET /api/sensors/latest HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54940 - "GET /api/sensors/history?hours=24&limit=250&include_simulated=false HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54941 - "GET /api/devices HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62427 - "POST /api/sensors/simulation/sample?device_id= HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65338 - "GET /api/sensors/history?hours=24&limit=250&include_simulated=false HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65339 - "GET /api/sensors/latest HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65340 - "GET /api/devices HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63650 - "POST /api/sensors/simulation/sample?device_id= HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50427 - "GET /api/sensors/latest HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60683 - "GET /api/sensors/latest HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60684 - "GET /api/sensors/history?hours=24&limit=250&include_simulated=false HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60685 - "GET /api/devices HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52069 - "POST /api/sensors/simulation/sample?device_id= HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59016 - "GET /api/sensors/latest HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56319 - "GET /api/sensors/latest HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56320 - "GET /api/sensors/history?hours=24&limit=250&include_simulated=false HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56321 - "GET /api/devices HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50061 - "POST /api/sensors/simulation/sample?device_id= HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49773 - "GET /api/sensors/latest HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49774 - "GET /api/sensors/history?hours=24&limit=250&include_simulated=false HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49775 - "GET /api/devices HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61598 - "POST /api/sensors/simulation/sample?device_id= HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53070 - "GET /api/sensors/latest HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52153 - "GET /api/sensors/latest HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52154 - "GET /api/sensors/history?hours=24&limit=250&include_simulated=false HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52155 - "GET /api/devices HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58809 - "POST /api/sensors/simulation/sample?device_id= HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55138 - "GET /api/sensors/latest HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63620 - "GET /api/sensors/latest HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63621 - "GET /api/sensors/history?hours=24&limit=250&include_simulated=false HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63622 - "GET /api/devices HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50325 - "POST /api/sensors/simulation/sample?device_id= HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61129 - "GET /api/sensors/latest HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61130 - "GET /api/sensors/history?hours=24&limit=250&include_simulated=false HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61131 - "GET /api/devices HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53709 - "GET /api/sensors/latest HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65156 - "POST /api/sensors/simulation/sample?device_id= HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53555 - "GET /api/sensors/latest HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53556 - "GET /api/sensors/history?hours=24&limit=250&include_simulated=false HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53557 - "GET /api/devices HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54566 - "POST /api/sensors/simulation/sample?device_id= HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59249 - "GET /api/sensors/latest HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49347 - "GET /api/sensors/latest HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49346 - "GET /api/sensors/history?hours=24&limit=250&include_simulated=false HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49345 - "GET /api/devices HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59575 - "POST /api/sensors/simulation/sample?device_id= HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59291 - "GET /api/sensors/latest HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59292 - "GET /api/sensors/history?hours=24&limit=250&include_simulated=false HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59293 - "GET /api/devices HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50346 - "GET /api/sensors/latest HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64047 - "POST /api/sensors/simulation/sample?device_id= HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62650 - "GET /api/sensors/latest HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62652 - "GET /api/devices HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62651 - "GET /api/sensors/history?hours=24&limit=250&include_simulated=false HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56085 - "GET /api/sensors/latest HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63725 - "GET /api/sensors/latest HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63726 - "GET /api/sensors/history?hours=24&limit=250&include_simulated=false HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63727 - "GET /api/devices HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52543 - "GET /api/sensors/latest HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55660 - "GET /api/sensors/history?hours=24&limit=250&include_simulated=false HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55659 - "GET /api/sensors/latest HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62367 - "GET /api/devices HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60830 - "GET /api/sensors/latest HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63705 - "POST /api/v1/best-viewing-time HTTP/1.1" 405 Method Not Allowed

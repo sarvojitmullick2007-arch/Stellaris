@@ -1,7 +1,8 @@
+import ViewingForecast from './ViewingForecast';
 import React, { useEffect, useRef, useState } from 'react';
 import { getStoredToken, resolveApiUrl } from '../api/client';
 
-export default function TemporarySensor({ deviceId, realEvent, onChange }) {
+export default function TemporarySensor({ deviceId, realEvent, onChange, latest, settings }) {
   const [active, setActive] = useState(false);
   const [sample, setSample] = useState(null);
   const [message, setMessage] = useState('Start temporary readings with a fresh ESP32 heartbeat.');
@@ -51,8 +52,11 @@ export default function TemporarySensor({ deviceId, realEvent, onChange }) {
   }, [active, deviceId]);
   return <section className="card" aria-label="Temporary sensor simulation">
     <div style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
-      <button className="btn btn-primary" disabled={active} onClick={() => setActive(true)}>Live Readings</button>
+      <button className="btn btn-primary" disabled={active} onClick={() => { setSample(null); setActive(true); }}>Live Readings</button>
       {active && <button className="btn" onClick={() => { setActive(false); setMessage('Stopped. Previous simulation is stale.'); }}>Stop</button>}
+      <ViewingForecast
+        key={[deviceId, settings?.latitude, settings?.longitude, settings?.timezone, settings?.elevation_m, settings?.location_name, active].join('|')}
+        sample={active ? sample : null} latest={latest} active={active} deviceId={deviceId} />
       <span className="badge badge-warning">Simulated sensor data{sample && !active ? ' · Stale' : ''}</span>
     </div>
     {message && <p role="status" style={{ marginTop: 12 }}>{message}</p>}
