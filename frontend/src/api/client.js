@@ -4,6 +4,26 @@
 
 const JSON_HEADERS = { 'Content-Type': 'application/json' };
 const TOKEN_KEY = 'stellaris_auth_token';
+const API_BASE = (import.meta.env.VITE_API_URL || '').trim().replace(/\/+$/, '');
+
+export function resolveApiUrl(path = '') {
+  if (!path || /^https?:\/\//i.test(path)) return path;
+  return `${API_BASE}${path.startsWith('/') ? '' : '/'}${path}`;
+}
+
+export function getWebSocketUrl(path = '/ws/live') {
+  const normalizedPath = path.startsWith('/') ? path : `/${path}`;
+  if (API_BASE) {
+    const base = new URL(API_BASE, window.location.origin);
+    base.protocol = base.protocol === 'https:' ? 'wss:' : 'ws:';
+    base.pathname = `${base.pathname.replace(/\/+$/, '')}${normalizedPath}`;
+    base.search = '';
+    base.hash = '';
+    return base.toString();
+  }
+  const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+  return `${proto}//${window.location.host}${normalizedPath}`;
+}
 
 export function getStoredToken() {
   try {
@@ -28,7 +48,7 @@ async function request(url, options = {}, binary = false) {
   if (token && !headers.Authorization) {
     headers.Authorization = `Bearer ${token}`;
   }
-  const res = await fetch(url, { credentials: 'include', ...options, headers });
+  const res = await fetch(resolveApiUrl(url), { credentials: 'include', ...options, headers });
   if (!res.ok) {
     let detail = `Request failed (${res.status})`;
     try {
@@ -172,8 +192,7 @@ export const api = {
 };
 
 export function createLiveSocket(onMessage, onStatusChange) {
-  const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-  const url = `${proto}//${window.location.host}/ws/live`;
+  const url = getWebSocketUrl('/ws/live');
   let ws;
   let closedByApp = false;
 

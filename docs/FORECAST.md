@@ -30,3 +30,10 @@ uses the quantized model. The metadata records mean absolute errors for one-day
 and recursive two-day forecasts, persistence, and seasonal climatology.
 These are historical errors, and forecast uncertainty grows with the horizon.
 Daily averages cannot establish nighttime astronomical seeing or cloud conditions.
+
+## Extended INT8 candidate
+
+For the isolated ten-feature INT8 model, empirical intervals, OOD checks,
+verified baselines and optional ESP32 serial demonstration, see
+[Extended forecast](EXTENDED_FORECAST.md). This does not replace the model
+or APIs described above.

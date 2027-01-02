@@ -54,26 +54,13 @@
   --display: 'Space Grotesk', 'Segoe UI', sans-serif;
   --mono: 'IBM Plex Mono', Consolas, monospace;
 
-  /* Existing page tokens */
-  --bg-cosmic: var(--bg-primary);
-  --bg-surface: var(--bg-card);
+  /* Active page tokens */
   --bg-input: var(--bg-secondary);
-  --bg-tint-blue: #83c5e510;
   --bg-tint-violet: #f2b66d12;
-  --border-cyan: var(--border-strong);
-  --border-violet: var(--border-strong);
-  --accent-blue: var(--accent);
-  --accent-indigo: var(--accent-hover);
   --accent-violet: var(--accent);
   --accent-cyan: var(--data);
   --highlight-cyan: var(--data);
-  --status-info: var(--data);
   --starlight: var(--text-primary);
-  --shadow-sm: none;
-  --shadow-card: none;
-  --glow-cyan: none;
-  --glow-blue: none;
-  --glow-violet: none;
 }
 
 * { box-sizing: border-box; margin: 0; padding: 0; scrollbar-width: thin; scrollbar-color: #373e49 transparent; }
@@ -85,26 +72,40 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-/* Global celestial star cursor (keeps native I-beam cursor while typing in text fields) */
-@media (pointer: fine) {
+/* Global celestial star cursor (keeps native cursors in text fields, OS pickers, and modal dialogs) */
+@media (any-pointer: fine) {
   body.has-star-cursor,
   body.has-star-cursor * {
     cursor: none !important;
   }
 
-  body.has-star-cursor input:not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="color"]):not([type="image"]),
-  body.has-star-cursor textarea,
-  body.has-star-cursor [contenteditable="true"],
-  body.has-star-cursor [contenteditable=""],
-  body.has-star-cursor [role="textbox"] {
+  /* Modal <dialog> renders in the browser top layer above custom cursor overlays */
+  body.has-star-cursor dialog[open],
+  body.has-star-cursor dialog[open] * {
+    cursor: auto !important;
+  }
+
+  body.has-star-cursor :is(
+    input:not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="color"]):not([type="image"]),
+    textarea,
+    [contenteditable="true"],
+    [contenteditable=""],
+    [role="textbox"]
+  ) {
     cursor: text !important;
+  }
+
+  body.has-star-cursor dialog[open] :is(a[href], button, select, label, [role="button"], [role="option"], [role="menuitem"], [role="tab"]),
+  body.has-star-cursor :is(select, input[type="date"], input[type="time"], input[type="datetime-local"], input[type="month"], input[type="week"], input[type="color"], input[type="file"]),
+  body.has-star-cursor input:is([type="date"], [type="time"], [type="datetime-local"], [type="month"], [type="week"])::-webkit-calendar-picker-indicator {
+    cursor: pointer !important;
   }
 }
 
 .star-cursor-layer {
   position: fixed;
   inset: 0;
-  z-index: 99999;
+  z-index: 2147483647;
   pointer-events: none;
   overflow: hidden;
 }
@@ -119,8 +120,9 @@ body {
   position: fixed;
   left: 0;
   top: 0;
-  width: 0;
-  height: 0;
+  width: 32px;
+  height: 32px;
+  margin: -16px 0 0 -16px;
   opacity: 0;
   will-change: transform, opacity;
   transition: opacity 0.14s ease;
@@ -131,16 +133,18 @@ body {
   opacity: 1;
 }
 
+.star-cursor.is-native-hidden {
+  opacity: 0 !important;
+  transition: none !important;
+}
+
 .star-cursor.is-disabled {
   opacity: 0.36;
 }
 
 .star-cursor-halo {
   position: absolute;
-  left: -16px;
-  top: -16px;
-  width: 32px;
-  height: 32px;
+  inset: 0;
   border-radius: 50%;
   background: radial-gradient(
     circle,
@@ -149,13 +153,13 @@ body {
     rgba(147, 197, 253, 0) 74%
   );
   transform: scale(0.9);
-  transition: transform 0.22s var(--ease), opacity 0.22s ease;
+  transition: transform 0.22s var(--ease);
 }
 
 .star-cursor-svg {
   position: absolute;
-  left: -11px;
-  top: -11px;
+  left: 5px;
+  top: 5px;
   width: 22px;
   height: 22px;
   filter: drop-shadow(0 0 6px rgba(191, 219, 254, 0.72));
@@ -176,7 +180,7 @@ body {
   transform: scale(0.84) rotate(45deg);
 }
 
-@media (pointer: coarse) {
+@media (any-pointer: coarse) and (not (any-pointer: fine)) {
   .star-cursor-layer {
     display: none;
   }
@@ -260,6 +264,7 @@ button {
 .card-title { font-size: 16px; align-items: center; gap: 8px; }
 .luminous-divider { height: 1px; background: var(--border-subtle); border: none; margin: 4px 0; }
 .hero-panel {
+  overflow: hidden;
   padding: clamp(20px, 2.5vw, 36px);
   background:
     linear-gradient(105deg, #101318fa 5%, #101318dc 42%, #10131836 72%),
@@ -277,7 +282,6 @@ button {
 .hero-identity::after { content: ''; width: 56px; height: 1px; background: #f2b66d70; }
 .hero-panel h1 span { display: block; color: #b6d7e9; }
 .ringed-planet { display: block; width: 100%; max-width: 490px; margin: auto; overflow: visible; }
-.hero-panel { overflow: hidden; }
 .cloud-bands { animation: jet-stream 16s ease-in-out infinite alternate; }
 .planet-moon { animation: lunar-drift 24s ease-in-out infinite alternate; }
 .app-shell[data-paused=true] :is(.cloud-bands,.planet-moon) { animation-play-state: paused; }
@@ -285,7 +289,6 @@ button {
 @keyframes lunar-drift { from { transform: translate(-14px, 14px); } to { transform: translate(37px, -23px); } }
 .planetarium-lens { background: var(--bg-primary); }
 .notice-banner { padding: 12px 16px; color: var(--text-secondary); font-size: 13px; }
-.notice-warning { color: var(--status-warning); }
 .value-flash { animation: reading 600ms var(--ease); }
 @keyframes reading { from { color: var(--data); } }
 .badge {

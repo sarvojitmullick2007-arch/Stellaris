@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Cpu, Edit3, Eye, Plus, Terminal, Trash2 } from 'lucide-react';
-import { api } from '../api/client';
+import { api, resolveApiUrl } from '../api/client';
 import { useApp } from '../context/AppContext';
 import ConfirmDialog from '../components/ConfirmDialog';
 import EmptyState from '../components/EmptyState';
@@ -93,7 +93,10 @@ export default function DeviceManagement() {
     return 'badge-muted';
   };
 
-  const curlExample = `curl -X POST http://${window.location.hostname}:8000/api/sensors/readings \\
+  const readingsEndpoint = resolveApiUrl('/api/sensors/readings').startsWith('http')
+    ? resolveApiUrl('/api/sensors/readings')
+    : `http://${window.location.hostname}:8000/api/sensors/readings`;
+  const curlExample = `curl -X POST ${readingsEndpoint} \\
   -H "Content-Type: application/json" \\
   -d '{"device_id":"ESP32-OBS-01","lux":0.42,"ir_raw":12,"full_spectrum_raw":44,"visible_raw":32,"gain":"HIGH","integration_time_ms":400,"sensor_status":"ok"}'`;
 

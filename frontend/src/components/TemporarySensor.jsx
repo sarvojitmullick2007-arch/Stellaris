@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { getStoredToken } from '../api/client';
+import { getStoredToken, resolveApiUrl } from '../api/client';
 
 export default function TemporarySensor({ deviceId, realEvent, onChange }) {
   const [active, setActive] = useState(false);
@@ -26,7 +26,7 @@ export default function TemporarySensor({ deviceId, realEvent, onChange }) {
     const update = async () => {
       try {
         const token = getStoredToken();
-        const response = await fetch(`/api/sensors/simulation/sample?device_id=${encodeURIComponent(deviceId || '')}`, {
+        const response = await fetch(resolveApiUrl(`/api/sensors/simulation/sample?device_id=${encodeURIComponent(deviceId || '')}`), {
           method: 'POST', credentials: 'include', signal: controller.signal,
           headers: token ? { Authorization: `Bearer ${token}` } : {},
         });

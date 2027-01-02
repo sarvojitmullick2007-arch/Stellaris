@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import { useEffect, useRef } from 'react';
 
 const TEXT_INPUT_SELECTOR = [
   'input:not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="color"]):not([type="image"])',
@@ -29,13 +29,34 @@ const INTERACTIVE_SELECTOR = [
   'input[type="color"]',
 ].join(', ');
 
-function isTypingElement(el) {
-  return Boolean(el && el.closest && el.closest(TEXT_INPUT_SELECTOR));
+const MODAL_DIALOG_SELECTOR = 'dialog[open]';
+
+const NATIVE_PICKER_SELECTOR = [
+  'select',
+  'input[type="date"]',
+  'input[type="time"]',
+  'input[type="datetime-local"]',
+  'input[type="month"]',
+  'input[type="week"]',
+  'input[type="color"]',
+  'input[type="file"]',
+].join(', ');
+
+const NATIVE_OPEN_KEYS = new Set(['Enter', ' ', 'ArrowDown', 'ArrowUp']);
+const SPARK_TINTS = ['rgba(191,219,254,', 'rgba(255,255,255,', 'rgba(226,232,240,'];
+const MAX_SPARKS = 72;
+
+const matchesClosest = (el, selector) => Boolean(el?.closest?.(selector));
+
+function isNativePickerElement(el) {
+  if (!el?.closest) return false;
+  if (el.closest(NATIVE_PICKER_SELECTOR)) return true;
+  const control = el.closest('label')?.control;
+  return Boolean(control?.matches?.(NATIVE_PICKER_SELECTOR));
 }
 
 function getInteractiveState(el) {
-  if (!el || !el.closest) return { interactive: false, disabled: false };
-  const target = el.closest(INTERACTIVE_SELECTOR);
+  const target = el?.closest?.(INTERACTIVE_SELECTOR);
   if (!target) return { interactive: false, disabled: false };
   const disabled = Boolean(target.disabled || target.getAttribute('aria-disabled') === 'true');
   return { interactive: !disabled, disabled };
@@ -43,26 +64,33 @@ function getInteractiveState(el) {
 
 /**
  * Global celestial 4-point star cursor active across the entire STELLARIS site.
- * Automatically restores the native I-beam text cursor while hovering or typing
- * inside text inputs, textareas, and contenteditable regions.
+ * Automatically restores native cursors on touch devices, while typing inside
+ * text inputs/textareas/contenteditable regions, over native OS popups (<select>,
+ * date/time/color/file pickers), and inside top-layer modal dialogs.
  */
 export default function StarCursor() {
   const starRef = useRef(null);
   const trailRef = useRef(null);
 
   useEffect(() => {
-    const finePointer = window.matchMedia('(pointer: fine)').matches;
-    if (!finePointer) return undefined;
-
-    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const starEl = starRef.current;
-    const trailCanvas = trailRef.current;
     if (!starEl) return undefined;
 
-    document.body.classList.add('has-star-cursor');
+    const anyFineQuery = window.matchMedia('(any-pointer: fine)');
+    const reducedMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const trailCanvas = trailRef.current;
+    const controller = new AbortController();
+    const { signal } = controller;
 
+    let viewW = window.innerWidth;
+    let viewH = window.innerHeight;
     let visible = false;
+    let activeFine = false;
+    let bodyCursorOn = false;
     let overText = false;
+    let overDialog = false;
+    let overNativePicker = false;
+    let nativePopupOpen = false;
     let typingHidden = false;
     let pressed = false;
     let pointerX = -100;
@@ -71,17 +99,54 @@ export default function StarCursor() {
     let lastTrailY = -100;
     let interactive = false;
     let disabled = false;
+    let reducedMotion = reducedMotionQuery.matches;
+    let lastClassMask = -1;
 
-    const setClasses = () => {
-      const show = visible && !overText && !typingHidden;
+    const setBodyCursor = (enabled) => {
+      if (enabled === bodyCursorOn) return;
+      bodyCursorOn = enabled;
+      document.body.classList.toggle('has-star-cursor', enabled);
+    };
+
+    const syncClasses = () => {
+      const nativeHidden = overNativePicker || nativePopupOpen;
+      const show = activeFine && visible && !nativeHidden && !overDialog && !overText && !typingHidden;
+      const mask =
+        (nativeHidden ? 1 : 0) |
+        (show ? 2 : 0) |
+        (show && interactive ? 4 : 0) |
+        (show && disabled ? 8 : 0) |
+        (show && pressed ? 16 : 0);
+
+      if (mask === lastClassMask) return;
+      lastClassMask = mask;
+      starEl.classList.toggle('is-native-hidden', nativeHidden);
       starEl.classList.toggle('is-visible', show);
       starEl.classList.toggle('is-hover', show && interactive);
       starEl.classList.toggle('is-disabled', show && disabled);
       starEl.classList.toggle('is-pressed', show && pressed);
     };
 
-    const positionStar = (x, y) => {
-      starEl.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+    const syncTargetState = (fallback) => {
+      const target =
+        pointerX >= 0 && pointerY >= 0 && pointerX <= viewW && pointerY <= viewH
+          ? document.elementFromPoint(pointerX, pointerY) || fallback
+          : fallback;
+      overDialog = matchesClosest(target, MODAL_DIALOG_SELECTOR);
+      overNativePicker = isNativePickerElement(target);
+      overText = !overNativePicker && matchesClosest(target, TEXT_INPUT_SELECTOR);
+      const state =
+        overText || overDialog || overNativePicker
+          ? { interactive: false, disabled: false }
+          : getInteractiveState(target);
+      interactive = state.interactive;
+      disabled = state.disabled;
+    };
+
+    const moveStarIfVisible = () => {
+      if (activeFine && visible && !overNativePicker && !nativePopupOpen && !overDialog && !overText && !typingHidden) {
+        starEl.style.transform = `translate3d(${pointerX}px, ${pointerY}px, 0)`;
+      }
     };
 
     // Subtle trailing stardust sparks (skipped for prefers-reduced-motion)
@@ -90,14 +155,35 @@ export default function StarCursor() {
     let animId = null;
 
     const resizeCanvas = () => {
+      viewW = window.innerWidth;
+      viewH = window.innerHeight;
       if (!trailCanvas || reducedMotion) return;
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      trailCanvas.width = Math.floor(window.innerWidth * dpr);
-      trailCanvas.height = Math.floor(window.innerHeight * dpr);
-      trailCanvas.style.width = `${window.innerWidth}px`;
-      trailCanvas.style.height = `${window.innerHeight}px`;
+      trailCanvas.width = Math.floor(viewW * dpr);
+      trailCanvas.height = Math.floor(viewH * dpr);
+      trailCanvas.style.width = `${viewW}px`;
+      trailCanvas.style.height = `${viewH}px`;
       ctx = trailCanvas.getContext('2d');
       if (ctx) ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
+
+    const clearTrail = () => {
+      if (sparks.length === 0 && !animId) return;
+      sparks.length = 0;
+      if (animId) {
+        cancelAnimationFrame(animId);
+        animId = null;
+      }
+      if (ctx) ctx.clearRect(0, 0, viewW, viewH);
+    };
+
+    const hideCursor = (markNativePopup = false) => {
+      if (markNativePopup) nativePopupOpen = true;
+      visible = false;
+      pressed = false;
+      setBodyCursor(false);
+      clearTrail();
+      syncClasses();
     };
 
     const spawnSparks = (x, y, count, burst = false) => {
@@ -105,25 +191,30 @@ export default function StarCursor() {
       for (let i = 0; i < count; i += 1) {
         const angle = Math.random() * Math.PI * 2;
         const speed = burst ? 0.6 + Math.random() * 1.9 : 0.15 + Math.random() * 0.45;
+        const spread = burst ? 4 : 6;
         sparks.push({
-          x: x + (Math.random() - 0.5) * (burst ? 4 : 6),
-          y: y + (Math.random() - 0.5) * (burst ? 4 : 6),
+          x: x + (Math.random() - 0.5) * spread,
+          y: y + (Math.random() - 0.5) * spread,
           vx: Math.cos(angle) * speed,
           vy: Math.sin(angle) * speed,
           size: burst ? 0.9 + Math.random() * 1.5 : 0.6 + Math.random() * 1.1,
           life: 0,
-          maxLife: burst ? 22 + Math.random() * 14 : 18 + Math.random() * 14,
-          tint: i % 3 === 0 ? '191, 219, 254' : i % 3 === 1 ? '255, 255, 255' : '226, 232, 240',
+          maxLife: (burst ? 22 : 18) + Math.random() * 14,
+          color: SPARK_TINTS[i % 3],
         });
       }
-      if (sparks.length > 72) {
-        sparks = sparks.slice(sparks.length - 72);
+      if (sparks.length > MAX_SPARKS) {
+        sparks.splice(0, sparks.length - MAX_SPARKS);
       }
+      if (!animId) animId = requestAnimationFrame(renderTrail);
     };
 
     const renderTrail = () => {
-      if (!ctx || reducedMotion) return;
-      ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+      if (!ctx || reducedMotion) {
+        animId = null;
+        return;
+      }
+      ctx.clearRect(0, 0, viewW, viewH);
 
       for (let i = sparks.length - 1; i >= 0; i -= 1) {
         const s = sparks[i];
@@ -133,111 +224,152 @@ export default function StarCursor() {
         s.vy *= 0.96;
         s.life += 1;
 
-        const t = s.life / s.maxLife;
-        const alpha = Math.max(0, (1 - t) * 0.72);
-        const r = s.size * (1 - t * 0.4);
-
-        ctx.fillStyle = `rgba(${s.tint}, ${alpha})`;
-        ctx.beginPath();
-        ctx.arc(s.x, s.y, r, 0, Math.PI * 2);
-        ctx.fill();
-
         if (s.life >= s.maxLife) {
-          sparks.splice(i, 1);
+          const last = sparks.pop();
+          if (i < sparks.length) sparks[i] = last;
+          continue;
         }
+
+        const t = s.life / s.maxLife;
+        ctx.fillStyle = `${s.color}${(1 - t) * 0.72})`;
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.size * (1 - t * 0.4), 0, Math.PI * 2);
+        ctx.fill();
       }
 
-      if (sparks.length > 0) {
-        animId = requestAnimationFrame(renderTrail);
-      } else {
-        animId = null;
-      }
+      animId = sparks.length > 0 ? requestAnimationFrame(renderTrail) : null;
     };
 
-    const ensureLoop = () => {
-      if (!reducedMotion && ctx && !animId && sparks.length > 0) {
-        animId = requestAnimationFrame(renderTrail);
-      }
+    const disableForTouch = () => {
+      activeFine = false;
+      hideCursor(false);
     };
 
-    if (!reducedMotion && trailCanvas) {
-      resizeCanvas();
-      window.addEventListener('resize', resizeCanvas);
-    }
+    const onReducedMotionChange = (e) => {
+      reducedMotion = e.matches;
+      if (reducedMotion) clearTrail();
+      else resizeCanvas();
+    };
 
     const onPointerMove = (e) => {
-      if (e.pointerType === 'touch') return;
+      if (e.pointerType === 'touch') {
+        disableForTouch();
+        return;
+      }
+
+      activeFine = true;
+      nativePopupOpen = false;
       pointerX = e.clientX;
       pointerY = e.clientY;
       visible = true;
       typingHidden = false;
+      setBodyCursor(anyFineQuery.matches);
 
-      const target = document.elementFromPoint(pointerX, pointerY) || e.target;
-      overText = isTypingElement(target);
-      const state = overText ? { interactive: false, disabled: false } : getInteractiveState(target);
-      interactive = state.interactive;
-      disabled = state.disabled;
+      syncTargetState(e.target);
+      syncClasses();
+      moveStarIfVisible();
 
-      positionStar(pointerX, pointerY);
-      setClasses();
-
-      if (!overText && !reducedMotion) {
+      if (overNativePicker || overText || overDialog) {
+        clearTrail();
+      } else if (!reducedMotion) {
         const dist = Math.hypot(pointerX - lastTrailX, pointerY - lastTrailY);
         if (dist > 14) {
           lastTrailX = pointerX;
           lastTrailY = pointerY;
           spawnSparks(pointerX, pointerY, dist > 38 ? 2 : 1, false);
-          ensureLoop();
         }
       }
     };
 
     const onPointerDown = (e) => {
-      if (e.pointerType === 'touch') return;
+      if (e.pointerType === 'touch') {
+        disableForTouch();
+        return;
+      }
+      if (isNativePickerElement(e.target)) {
+        hideCursor(true);
+        return;
+      }
+      activeFine = true;
+      nativePopupOpen = false;
+      pointerX = e.clientX;
+      pointerY = e.clientY;
+      visible = true;
       pressed = true;
-      const target = e.target;
-      overText = isTypingElement(target);
-      setClasses();
-      if (!overText && !typingHidden && !disabled) {
-        spawnSparks(e.clientX, e.clientY, 6, true);
-        ensureLoop();
+      setBodyCursor(anyFineQuery.matches);
+      syncTargetState(e.target);
+      syncClasses();
+      moveStarIfVisible();
+      if (!overText && !overDialog && !overNativePicker && !typingHidden && !disabled) {
+        spawnSparks(pointerX, pointerY, 6, true);
       }
     };
 
     const onPointerUp = () => {
+      if (!pressed) return;
       pressed = false;
-      setClasses();
+      syncClasses();
     };
 
-    const onPointerLeave = () => {
-      visible = false;
-      setClasses();
+    const onNativeChange = (e) => {
+      if (isNativePickerElement(e.target)) hideCursor(true);
     };
 
-    const onKeyDown = () => {
-      if (isTypingElement(document.activeElement)) {
+    const onScroll = () => {
+      if (!visible || !activeFine) return;
+      syncTargetState(null);
+      if (overNativePicker) clearTrail();
+      syncClasses();
+    };
+
+    const onKeyDown = (e) => {
+      if (
+        isNativePickerElement(document.activeElement) &&
+        (NATIVE_OPEN_KEYS.has(e.key) || (e.altKey && e.key === 'ArrowDown'))
+      ) {
+        hideCursor(true);
+        return;
+      }
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.key === 'Tab' || e.key === 'Escape') {
+        typingHidden = false;
+        syncClasses();
+      } else if (overText && matchesClosest(document.activeElement, TEXT_INPUT_SELECTOR)) {
         typingHidden = true;
-        setClasses();
+        syncClasses();
       }
     };
 
-    window.addEventListener('pointermove', onPointerMove, { passive: true });
-    window.addEventListener('pointerdown', onPointerDown, { passive: true });
-    window.addEventListener('pointerup', onPointerUp, { passive: true });
-    document.addEventListener('mouseleave', onPointerLeave);
-    window.addEventListener('blur', onPointerLeave);
-    window.addEventListener('keydown', onKeyDown, { passive: true });
+    const onFocusOut = () => {
+      if (!typingHidden) return;
+      typingHidden = false;
+      syncClasses();
+    };
+
+    const onVisibilityChange = () => {
+      if (document.hidden) hideCursor(false);
+    };
+
+    resizeCanvas();
+    window.addEventListener('resize', resizeCanvas, { signal });
+    window.addEventListener('pointermove', onPointerMove, { passive: true, signal });
+    window.addEventListener('pointerdown', onPointerDown, { passive: true, capture: true, signal });
+    window.addEventListener('change', onNativeChange, { passive: true, capture: true, signal });
+    window.addEventListener('pointerup', onPointerUp, { passive: true, signal });
+    window.addEventListener('pointercancel', onPointerUp, { passive: true, signal });
+    window.addEventListener('scroll', onScroll, { passive: true, capture: true, signal });
+    document.addEventListener('mouseleave', () => hideCursor(false), { signal });
+    document.addEventListener('visibilitychange', onVisibilityChange, { signal });
+    window.addEventListener('blur', () => hideCursor(false), { signal });
+    window.addEventListener('keydown', onKeyDown, { passive: true, capture: true, signal });
+    window.addEventListener('focusout', onFocusOut, { passive: true, signal });
+    reducedMotionQuery.addEventListener?.('change', onReducedMotionChange);
 
     return () => {
-      document.body.classList.remove('has-star-cursor');
-      if (animId) cancelAnimationFrame(animId);
-      window.removeEventListener('resize', resizeCanvas);
-      window.removeEventListener('pointermove', onPointerMove);
-      window.removeEventListener('pointerdown', onPointerDown);
-      window.removeEventListener('pointerup', onPointerUp);
-      document.removeEventListener('mouseleave', onPointerLeave);
-      window.removeEventListener('blur', onPointerLeave);
-      window.removeEventListener('keydown', onKeyDown);
+      controller.abort();
+      reducedMotionQuery.removeEventListener?.('change', onReducedMotionChange);
+      setBodyCursor(false);
+      clearTrail();
     };
   }, []);
 
@@ -247,11 +379,6 @@ export default function StarCursor() {
       <div ref={starRef} className="star-cursor">
         <span className="star-cursor-halo" />
         <svg viewBox="0 0 28 28" className="star-cursor-svg" fill="none">
-          <path
-            d="M14 1.5 L16.2 11.8 L26.5 14 L16.2 16.2 L14 26.5 L11.8 16.2 L1.5 14 L11.8 11.8 Z"
-            fill="url(#starCursorGrad)"
-          />
-          <circle cx="14" cy="14" r="1.9" fill="#ffffff" />
           <defs>
             <radialGradient id="starCursorGrad" cx="50%" cy="50%" r="55%">
               <stop offset="0%" stopColor="#ffffff" />
@@ -259,6 +386,11 @@ export default function StarCursor() {
               <stop offset="100%" stopColor="#93c5fd" />
             </radialGradient>
           </defs>
+          <path
+            d="M14 1.5 L16.2 11.8 L26.5 14 L16.2 16.2 L14 26.5 L11.8 16.2 L1.5 14 L11.8 11.8 Z"
+            fill="url(#starCursorGrad)"
+          />
+          <circle cx="14" cy="14" r="1.9" fill="#ffffff" />
         </svg>
       </div>
     </div>
