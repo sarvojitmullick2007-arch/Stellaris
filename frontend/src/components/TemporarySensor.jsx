@@ -36,7 +36,7 @@ export default function TemporarySensor({ deviceId, realEvent, onChange }) {
         data.reading.recorded_at = new Date().toISOString();
         data.reading.id = data.reading.recorded_at;
         setSample(data);
-        setMessage('Temporary simulation independent of the LDR signal.');
+        setMessage('');
         clearTimeout(expiry);
         expiry = setTimeout(() => { setActive(false); setMessage('Heartbeat expired. Previous simulation is stale.'); }, Math.max(0, Date.parse(data.expires_at) - Date.now()));
         timer = setTimeout(update, 10000);
@@ -55,7 +55,7 @@ export default function TemporarySensor({ deviceId, realEvent, onChange }) {
       {active && <button className="btn" onClick={() => { setActive(false); setMessage('Stopped. Previous simulation is stale.'); }}>Stop</button>}
       <span className="badge badge-warning">Simulated sensor data{sample && !active ? ' · Stale' : ''}</span>
     </div>
-    <p role="status" style={{ marginTop: 12 }}>{message}</p>
+    {message && <p role="status" style={{ marginTop: 12 }}>{message}</p>}
     {sample && <>
       <div className="grid-3" style={{ marginTop: 12 }}>
         {Object.entries({ 'Simulated lux': sample.reading.lux, 'Infrared raw counts': sample.reading.ir_raw,
@@ -63,7 +63,6 @@ export default function TemporarySensor({ deviceId, realEvent, onChange }) {
           Gain: sample.reading.gain, 'Integration time (ms)': sample.reading.integration_time_ms }).map(([label, value]) =>
           <div key={label}><small>{label}</small><div className="mono">{value}</div></div>)}
       </div>
-      <p style={{ marginTop: 12 }}>Last real LDR state — {sample.signal_high ? 'HIGH · Below threshold' : 'LOW · Above threshold'} ({active ? 'latest sampled heartbeat' : 'previous heartbeat'})</p>
     </>}
   </section>;
 }

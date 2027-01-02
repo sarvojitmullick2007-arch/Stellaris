@@ -159,7 +159,7 @@ export default function LiveMonitoring() {
           <div style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
             {reading
               ? reading.is_simulated
-                ? 'SIMULATED DEMO VALUE (Not Hardware)'
+                ? simulationLabel
                 : `Node ${reading.device_id} · Sensor Status: ${reading.sensor_status}`
               : 'Awaiting TSL2591 packet from ESP32'}
           </div>
@@ -222,6 +222,7 @@ export default function LiveMonitoring() {
         </div>
         {history.length > 0 ? (
           <InteractiveLineChart
+            simple
             data={history.filter(r => !['error', 'saturated'].includes(r.sensor_status)).map((r) => ({
               label: new Date(r.recorded_at).toLocaleTimeString([], { timeZone: settings?.timezone, hour: '2-digit', minute: '2-digit', second: '2-digit' }),
               lux: r.lux,

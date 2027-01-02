@@ -9,6 +9,7 @@ export function InteractiveLineChart({
   xKey = 'label',
   series = [{ key: 'value', label: 'Value', color: '#38bdf8' }],
   height = 230,
+  simple = false,
   unit = '',
   zeroLine = false,
   formatX,
@@ -220,7 +221,7 @@ export function InteractiveLineChart({
 
           return (
             <g key={s.key}>
-              <path d={areaD} fill={`url(#area-${uid}-${s.key})`} />
+              {!simple && <path d={areaD} fill={`url(#area-${uid}-${s.key})`} />}
               <path
                 d={pathD}
                 fill="none"
@@ -228,7 +229,7 @@ export function InteractiveLineChart({
                 strokeWidth="2.1"
                 strokeLinejoin="round"
                 strokeLinecap="round"
-                filter={`url(#glow-${uid})`}
+                filter={simple ? undefined : `url(#glow-${uid})`}
               />
               {pts.length <= 28 &&
                 pts.map((p) => (

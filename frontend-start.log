@@ -1,0 +1,9 @@
+
+  VITE v5.4.21  ready in 835 ms
+
+  ➜  Local:   http://localhost:5173/
+  ➜  Network: use --host to expose
+1:14:20 PM [vite] hmr update /src/components/TemporarySensor.jsx
+1:14:23 PM [vite] hmr update /src/pages/LiveMonitoring.jsx
+1:16:58 PM [vite] hmr update /src/components/Charts.jsx
+1:17:05 PM [vite] hmr update /src/pages/LiveMonitoring.jsx
