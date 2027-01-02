@@ -597,3 +597,12 @@ INFO:     10.138.67.98:65464 - "POST /api/sensors/heartbeat HTTP/1.1" 204 No Con
 INFO:     10.138.67.98:65465 - "POST /api/sensors/heartbeat HTTP/1.1" 204 No Content
 INFO:     10.138.67.98:65466 - "POST /api/sensors/heartbeat HTTP/1.1" 204 No Content
 INFO:     10.138.67.98:65467 - "POST /api/sensors/heartbeat HTTP/1.1" 204 No Content
+INFO:     10.138.67.98:65468 - "POST /api/sensors/heartbeat HTTP/1.1" 204 No Content
+INFO:     127.0.0.1:58802 - "GET /api/sensors/latest HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53147 - "GET /api/sensors/latest HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53148 - "GET /api/sensors/history?hours=24&limit=250&include_simulated=false HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52063 - "GET /api/devices HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62102 - "GET /api/sensors/latest HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64648 - "GET /api/sensors/history?hours=24&limit=250&include_simulated=false HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64649 - "GET /api/devices HTTP/1.1" 200 OK
+INFO:     10.138.67.98:65469 - "POST /api/sensors/heartbeat HTTP/1.1" 204 No Content
